@@ -1,0 +1,39 @@
+package config
+
+import (
+	"log"
+	"os"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct{
+	Port string
+	Databaseurl string
+	JwtSecret  string
+	RedisUrl  string
+
+}
+
+
+func Load() Config{
+	_ = godotenv.Load()
+	port:= os.Getenv("PORT")
+	if port == ""{
+		port = "8080"
+	}
+
+
+	dbUrl:=os.Getenv("DATABASE_URL")
+	if dbUrl==""{
+		log.Fatal("DATABASE_URL is required")
+	}
+	redisUrl:=os.Getenv("REDIS_URL")
+	return  Config{
+		Databaseurl: dbUrl,
+		Port: port,
+		RedisUrl: redisUrl,
+		JwtSecret: os.Getenv("JWT_SECRET"),
+	}
+
+}
