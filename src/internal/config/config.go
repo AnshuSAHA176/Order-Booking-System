@@ -17,7 +17,9 @@ type Config struct{
 
 
 func Load() Config{
-	_ = godotenv.Load()
+	if err:= godotenv.Load(".env"); err != nil{
+		log.Println("warning: .env file not loaded:", err)
+	}
 	port:= os.Getenv("PORT")
 	if port == ""{
 		port = "8080"

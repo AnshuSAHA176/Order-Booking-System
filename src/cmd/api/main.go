@@ -6,26 +6,41 @@ import (
 	"net/http"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/config"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/handler"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/routes"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/service"
 	"github.com/AnshuSAHA176/movie-order-system/src/pkg/database"
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
 	cfg := config.Load()
-	pool, err := database.NewPool(context.Background(),cfg.Databaseurl)
-	if err!=nil{
-		log.Fatalf("db connection failed: %v",err)
+	pool, err := database.NewPool(context.Background(), cfg.Databaseurl)
+	if err != nil {
+		log.Fatalf("db connection failed: %v", err)
 	}
 	defer pool.Close()
-	route:= gin.Default()
+	// WIRES STAFF
+	staffRepo := repository.NewStaffRepository(pool)
+	staffSvc := service.NewStaffService(staffRepo, cfg.JwtSecret)
+	staffHandler := handler.NewStaffHandler(staffSvc)
+
+	//WIRES TABLE
+
+	tableRepo:= repository.NewTableRepository(pool)
+	tableService:= service.NewTableService(tableRepo)
+	tableHandler:= handler.NewTableHandler(tableService)
+	route := gin.Default()
 	route.SetTrustedProxies(nil)
-	route.GET("/health",func(ctx *gin.Context) {
-		if err:= pool.Ping(ctx.Request.Context()); err!=nil{
+	route.GET("/health", func(ctx *gin.Context) {
+		if err := pool.Ping(ctx.Request.Context()); err != nil {
 			return
 		}
-		ctx.JSON(http.StatusOK,gin.H{"status":"ok"})
+		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
 
 	})
+	routes.Setup(route, staffHandler, tableHandler,cfg.JwtSecret)
 	log.Printf("listening on :%s", cfg.Port)
 	log.Fatal(route.Run(":" + cfg.Port))
 }
