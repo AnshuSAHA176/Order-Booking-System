@@ -12,6 +12,9 @@ type Config struct{
 	Databaseurl string
 	JwtSecret  string
 	RedisUrl  string
+	ResturantLat string
+	ResturantLng string
+	GeofenceRadiusMeters string
 
 }
 
@@ -36,6 +39,9 @@ func Load() Config{
 		Port: port,
 		RedisUrl: redisUrl,
 		JwtSecret: os.Getenv("JWT_SECRET"),
+		ResturantLat: os.Getenv("RESTAURANT_LAT"),
+		ResturantLng: os.Getenv("RESTAURANT_LNG"),
+		GeofenceRadiusMeters: os.Getenv("GEOFENCE_RADIUS_METERS"),
 	}
 
 }

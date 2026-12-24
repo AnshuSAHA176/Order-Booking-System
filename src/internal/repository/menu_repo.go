@@ -16,7 +16,7 @@ func NewMenuRepository(pool *pgxpool.Pool) *MenuRepository {
 	return &MenuRepository{pool: pool}
 }
 
-func (r *MenuRepository) Crate(ctx context.Context, name, description, category, imageUrl, vegNonVeg, string, price float64) (model.MenuItem, error) {
+func (r *MenuRepository) Crate(ctx context.Context, name, description, category, imageUrl, vegNonVeg string, price float64) (model.MenuItem, error) {
 	var menu model.MenuItem
 
 	query := `
@@ -32,8 +32,8 @@ func (r *MenuRepository) Crate(ctx context.Context, name, description, category,
 		&menu.Description,
 		&menu.Category,
 		&menu.Price,
-		&menu.ImageUrl,
-		&menu.IsAvalible,
+		&menu.ImageURL,
+		&menu.IsAvailable,
 		&menu.VegNonVeg,
 		&menu.CreatedAt,
 		&menu.UpdatedAt,
@@ -41,30 +41,51 @@ func (r *MenuRepository) Crate(ctx context.Context, name, description, category,
 	return menu, err
 }
 
-
-func (r *MenuRepository) List (ctx context.Context) ([]*model.MenuItem,error){
-	query:=`
+func (r *MenuRepository) List(ctx context.Context) ([]*model.MenuItem, error) {
+	query := `
 
 	SELECT *
-	FORM menu
-	ORDER BY cetagory ASC,name ASC
+	FROM menu
+	ORDER BY category ASC,name ASC
 	
 	`
 
-	rows,err:= r.pool.Query(ctx,query)
+	rows, err := r.pool.Query(ctx, query)
 
-	if err!=nil{
-		return nil,err
+	if err != nil {
+		return nil, err
 
 	}
 
-	menus,err:=pgx.CollectRows(rows,pgx.RowToAddrOfStructByName[model.MenuItem])
-	if err != nil{
-		return nil,err
+	menus, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[model.MenuItem])
+	if err != nil {
+		return nil, err
 	}
 
-	return  menus,nil
+	return menus, nil
 
+}
 
-
+func (r *MenuRepository) FindByID(ctx context.Context,id string) (model.MenuItem,error){
+	var menu model.MenuItem
+	query:=`
+	
+	SELECT *
+	FROM menu 
+	WHERE id = $1
+	
+	`
+	err:= r.pool.QueryRow(ctx,query,id).Scan(
+		&menu.ID,
+		&menu.Name,
+		&menu.Description,
+		&menu.Category,
+		&menu.Price,
+		&menu.ImageURL,
+		&menu.IsAvailable,
+		&menu.VegNonVeg,
+		&menu.CreatedAt,
+		&menu.UpdatedAt,
+	)
+	return  menu,err
 }

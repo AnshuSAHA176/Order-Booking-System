@@ -31,6 +31,14 @@ func main() {
 	tableRepo:= repository.NewTableRepository(pool)
 	tableService:= service.NewTableService(tableRepo)
 	tableHandler:= handler.NewTableHandler(tableService)
+
+
+	// WIRES MENU
+
+	menuRepo:=repository.NewMenuRepository(pool)
+	menuSvc:=service.NewMenuService(menuRepo)
+	menuHandler:= handler.NewMenuHandler(menuSvc)
+
 	route := gin.Default()
 	route.SetTrustedProxies(nil)
 	route.GET("/health", func(ctx *gin.Context) {
@@ -40,7 +48,7 @@ func main() {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
 
 	})
-	routes.Setup(route, staffHandler, tableHandler,cfg.JwtSecret)
+	routes.Setup(route, staffHandler, tableHandler,menuHandler,cfg.JwtSecret)
 	log.Printf("listening on :%s", cfg.Port)
 	log.Fatal(route.Run(":" + cfg.Port))
 }
