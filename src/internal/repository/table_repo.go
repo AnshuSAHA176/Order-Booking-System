@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -79,4 +80,28 @@ func (r *TableReposatory) FindByQrToken(ctx context.Context, qrToken string) (mo
 		&table.UpdatedAt,
 	)
 	return table, err
+}
+
+func (r *TableReposatory) Update(ctx context.Context, tableID string, req dto.UpdateTableRequest) (*model.DiningTable, error) {
+	query := `
+	
+	UPDATE tables
+	SET 
+
+		table_number = COALESCE($1,table_number),
+		capacity = COALESCE($2,capacity),
+		is_active = COALESCE($3,is_active),
+		updated_at = NOW()
+
+		WHERE id = $4
+		RETURNING *
+
+	
+	`
+
+	rows, err := r.pool.Query(ctx, query, req.TableNumber, req.Capacity, req.IsActive,tableID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByName[model.DiningTable])
 }

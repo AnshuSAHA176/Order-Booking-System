@@ -42,3 +42,18 @@ func (h *TableHandler) List(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, tables)
 }
+
+func (h *TableHandler) Update (c *gin.Context) {
+	tableID:= c.Param("id")
+	var req dto.UpdateTableRequest
+	if err:= c.ShouldBindJSON(&req); err!= nil{
+		c.JSON(http.StatusBadRequest,gin.H{"error":"error occurse "+err.Error()})
+		return
+	}
+	table,err:= h.svc.Update(c.Request.Context(),tableID,req)
+	if err != nil{
+		c.JSON(http.StatusNotFound,gin.H{"error":"table not found "+err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK,table)
+}

@@ -89,20 +89,50 @@ func (r *OrderRepository) Create(
 	return order, nil
 }
 
-func (r *OrderRepository) List(ctx context.Context, status string) ([]model.Order, error) {
+func (r *OrderRepository) List(ctx context.Context, status string) ([]model.OrderDetail, error) {
 	query := `
-	
-	SELECT *
-	FROM orders
-	WHERE ($1 = '' or status = $1)
-	ORDER BY created_at DESC
-	
-	`
+    SELECT
+        	o.id,
+			o.table_id,
+			t.table_number,
+			o.status,
+			o.total_amount,
+			o.created_at,
+			o.updated_at,
+        COALESCE(
+            json_agg(
+                json_build_object(
+                    'id', oi.id,
+                    'menu_item_id', oi.menu_item_id,
+                    'name', m.name,
+                    'veg_nonveg', m.veg_nonveg,
+                    'quantity', oi.quantity,
+                    'unit_price', oi.unit_price,
+                    'line_total', ROUND(oi.unit_price * oi.quantity, 2)
+                ) ORDER BY oi.id
+            ) FILTER (WHERE oi.id IS NOT NULL),
+            '[]'::json
+        ) AS items
+    FROM orders o
+    JOIN tables t ON t.id = o.table_id
+    LEFT JOIN order_items oi ON oi.order_id = o.id
+    LEFT JOIN menu m ON m.id = oi.menu_item_id
+    WHERE ($1 = '' OR o.status = $1)
+    GROUP BY o.id, t.table_number
+    ORDER BY o.created_at DESC
+`
 	rows, err := r.pool.Query(ctx, query, status)
 	if err != nil {
-		return []model.Order{}, err
+		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByName[model.Order])
+	orders, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.OrderDetail])
+	if err != nil {
+		return nil, err
+	}
+	if orders == nil {
+		return []model.OrderDetail{}, nil
+	}
+	return orders, nil
 }
 
 func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status string) (model.Order, error) {
@@ -156,4 +186,50 @@ func (r *OrderRepository) UpdatedStatusIfCurrent(ctx context.Context, orderID, c
 	)
 	return order, err
 
+}
+
+func (r *OrderRepository) FindByID(ctx context.Context, orderID string) (model.OrderDetail, error) {
+	query := `
+		SELECT
+			o.id,
+			o.table_id,
+			t.table_number,
+			o.status,
+			o.total_amount,
+			o.created_at,
+			o.updated_at,
+			COALESCE(
+				json_agg(
+					json_build_object(
+						'id', oi.id,
+						'menu_item_id', oi.menu_item_id,
+						'name', m.name,
+						'veg_nonveg', m.veg_nonveg,
+						'quantity', oi.quantity,
+						'unit_price', oi.unit_price,
+						'line_total', ROUND(oi.unit_price * oi.quantity, 2)
+					) ORDER BY oi.id
+				) FILTER (WHERE oi.id IS NOT NULL),
+				'[]'::json
+			) AS items
+		FROM orders o
+		JOIN tables t ON t.id = o.table_id
+		LEFT JOIN order_items oi ON oi.order_id = o.id
+		LEFT JOIN menu m ON m.id = oi.menu_item_id
+		WHERE o.id = $1
+		GROUP BY o.id, t.table_number
+	`
+	var order model.OrderDetail
+
+	err := r.pool.QueryRow(ctx, query, orderID).Scan(
+		&order.ID,
+		&order.TableID,
+		&order.TableNumber,
+		&order.Status,
+		&order.TotalAmount,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+		&order.Items,
+	)
+	return order, err
 }

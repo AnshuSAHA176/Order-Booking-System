@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -66,16 +67,16 @@ func (r *MenuRepository) List(ctx context.Context) ([]*model.MenuItem, error) {
 
 }
 
-func (r *MenuRepository) FindByID(ctx context.Context,id string) (model.MenuItem,error){
+func (r *MenuRepository) FindByID(ctx context.Context, id string) (model.MenuItem, error) {
 	var menu model.MenuItem
-	query:=`
+	query := `
 	
 	SELECT *
 	FROM menu 
 	WHERE id = $1
 	
 	`
-	err:= r.pool.QueryRow(ctx,query,id).Scan(
+	err := r.pool.QueryRow(ctx, query, id).Scan(
 		&menu.ID,
 		&menu.Name,
 		&menu.Description,
@@ -87,5 +88,41 @@ func (r *MenuRepository) FindByID(ctx context.Context,id string) (model.MenuItem
 		&menu.CreatedAt,
 		&menu.UpdatedAt,
 	)
-	return  menu,err
+	return menu, err
+}
+
+func (r *MenuRepository) Update(ctx context.Context, id string, req dto.UpdateMenuItemRequest) (*model.MenuItem, error) {
+	query := `
+
+	UPDATE menu
+	SET
+
+		name 		= COALESCE($1,name),
+		description = COALESCE ($2,description),
+		category   = COALESCE ($3,category),
+		price		= COALESCE ($4,price),
+		image_url	= COALESCE($5,image_url),
+		is_available = COALESCE($6,is_available),
+		veg_nonveg = COALESCE($7,veg_nonveg),
+		updated_at = NOW()
+		WHERE id = $8
+		RETURNING id, name, description, category, price, image_url, is_available, veg_nonveg, created_at, updated_at
+
+	`
+	rows, err := r.pool.Query(
+		ctx,
+		query,
+		req.Name,
+		req.Description,
+		req.Category,
+		req.Price,
+		req.ImageURL,
+		req.IsAvailable,
+		req.VegNonVeg,
+		id,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByName[model.MenuItem])
 }

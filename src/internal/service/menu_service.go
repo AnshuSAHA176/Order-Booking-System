@@ -47,3 +47,18 @@ func (s *MenuService) List(ctx context.Context) ([]*model.MenuItem,error){
 func (s *MenuService) FundByID(ctx context.Context, id string) (model.MenuItem,error){
 	return  s.repo.FindByID(ctx,id)
 }
+
+
+func (s *MenuService) Update (ctx context.Context, id string,req dto.UpdateMenuItemRequest) (*model.MenuItem,error){
+	if req.Name != nil{
+		trimmed:= strings.TrimSpace(*req.Name)
+		req.Name = &trimmed
+	}
+	if req.Category != nil{
+		trimmed:= strings.TrimSpace(*req.Category)
+		req.Category = &trimmed
+	}
+	return  s.repo.Update(ctx,strings.TrimSpace(id),req)
+
+
+}

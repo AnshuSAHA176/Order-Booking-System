@@ -18,6 +18,7 @@ func Setup(
 	v1.POST("/auth/login", staffHandler.Login)
 	v1.GET("/menu", menuHandler.List)
 	v1.POST("/orders", orderHandler.Create)
+	v1.GET("/orders/:id",orderHandler.GetByID)
 	
 	// Admin-only staff creation
 	admin := v1.Group("/admin", middleware.AuthRequired(jwtSecret, "admin"))
@@ -26,6 +27,8 @@ func Setup(
 	admin.GET("/tables", tableHadler.List)
 	admin.POST("/menu", menuHandler.Create)
 	admin.GET("/menu", menuHandler.List)
+	admin.PATCH("/menu/:id",menuHandler.Update)
+	admin.PATCH("/tables/:id",tableHadler.Update)
 
 	// Admin & Kitchen routes
 	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen"))

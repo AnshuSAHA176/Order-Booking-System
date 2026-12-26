@@ -30,15 +30,30 @@ func (h MenuHandler) Create(c *gin.Context) {
 
 	}
 
-	c.JSON(http.StatusCreated,item)
+	c.JSON(http.StatusCreated, item)
 
 }
 
 func (h *MenuHandler) List(c *gin.Context) {
-	items,err:=h.svc.List(c.Request.Context())
-	if err != nil{
-		c.JSON(http.StatusInternalServerError,gin.H{"error":err.Error()})
+	items, err := h.svc.List(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK,items)
+	c.JSON(http.StatusOK, items)
+}
+
+func (h *MenuHandler) Update(c *gin.Context) {
+	id := c.Param("id")
+	var req dto.UpdateMenuItemRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	item, err := h.svc.Update(c.Request.Context(), id, req)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "menu item not found"})
+		return
+	}
+	c.JSON(http.StatusOK, item)
 }

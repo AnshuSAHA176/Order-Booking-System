@@ -35,7 +35,7 @@ func (h *OrderHandler) List(c *gin.Context) {
 	status := c.Query("status")
 	orders, err := h.svc.List(c.Request.Context(), status)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders"+err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, orders)
@@ -65,4 +65,16 @@ func (h *OrderHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, order)
+}
+
+
+func (h *OrderHandler) GetByID (c *gin.Context){
+
+	orderID := c.Param("id")
+	order,err:= h.svc.FindByID(c.Request.Context(),orderID)
+	if err!=nil{
+		c.JSON(http.StatusNotFound, gin.H{"error": "order not found "+err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK,order)
 }

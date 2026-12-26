@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
 )
@@ -43,6 +44,18 @@ func (s *TableService) List(ctx context.Context)([]model.DiningTable,error){
 
 
 
+
+func (s *TableService) Update (ctx context.Context,tableID string,req dto.UpdateTableRequest) (*model.DiningTable,error){
+	if req.TableNumber != nil{
+		trimmed:= strings.TrimSpace(*req.TableNumber)
+		req.TableNumber = &trimmed
+	}
+	return s.repo.Update(ctx,tableID,req)
+}
+
+
+
+
 func generateQRToken() (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -50,3 +63,4 @@ func generateQRToken() (string, error) {
 	}
 	return hex.EncodeToString(b), nil
 }
+

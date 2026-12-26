@@ -28,23 +28,20 @@ func main() {
 
 	//WIRES TABLE
 
-	tableRepo:= repository.NewTableRepository(pool)
-	tableService:= service.NewTableService(tableRepo)
-	tableHandler:= handler.NewTableHandler(tableService)
-
+	tableRepo := repository.NewTableRepository(pool)
+	tableService := service.NewTableService(tableRepo)
+	tableHandler := handler.NewTableHandler(tableService)
 
 	// WIRES MENU
 
-	menuRepo:=repository.NewMenuRepository(pool)
-	menuSvc:=service.NewMenuService(menuRepo)
-	menuHandler:= handler.NewMenuHandler(menuSvc)
+	menuRepo := repository.NewMenuRepository(pool)
+	menuSvc := service.NewMenuService(menuRepo)
+	menuHandler := handler.NewMenuHandler(menuSvc)
 	// WIRED ORDER
-
 
 	orderRepo := repository.NewOrderRepository(pool)
 	orderSvc := service.NewOrderService(orderRepo, tableRepo, menuRepo, cfg.ResturantLat, cfg.ResturantLng, cfg.GeofenceRadiusMeters)
 	orderHandler := handler.NewOrderHandler(orderSvc)
-
 
 	route := gin.Default()
 	route.SetTrustedProxies(nil)
@@ -56,8 +53,8 @@ func main() {
 
 	})
 	routes.Setup(
-		route, 
-		staffHandler, 
+		route,
+		staffHandler,
 		tableHandler,
 		menuHandler,
 		orderHandler,
