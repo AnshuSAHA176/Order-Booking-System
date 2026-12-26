@@ -38,6 +38,13 @@ func main() {
 	menuRepo:=repository.NewMenuRepository(pool)
 	menuSvc:=service.NewMenuService(menuRepo)
 	menuHandler:= handler.NewMenuHandler(menuSvc)
+	// WIRED ORDER
+
+
+	orderRepo := repository.NewOrderRepository(pool)
+	orderSvc := service.NewOrderService(orderRepo, tableRepo, menuRepo, cfg.ResturantLat, cfg.ResturantLng, cfg.GeofenceRadiusMeters)
+	orderHandler := handler.NewOrderHandler(orderSvc)
+
 
 	route := gin.Default()
 	route.SetTrustedProxies(nil)
@@ -48,7 +55,13 @@ func main() {
 		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
 
 	})
-	routes.Setup(route, staffHandler, tableHandler,menuHandler,cfg.JwtSecret)
+	routes.Setup(
+		route, 
+		staffHandler, 
+		tableHandler,
+		menuHandler,
+		orderHandler,
+		cfg.JwtSecret)
 	log.Printf("listening on :%s", cfg.Port)
 	log.Fatal(route.Run(":" + cfg.Port))
 }

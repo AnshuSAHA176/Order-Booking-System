@@ -1,0 +1,159 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type OrderRepository struct {
+	pool *pgxpool.Pool
+}
+
+func NewOrderRepository(pool *pgxpool.Pool) *OrderRepository {
+	return &OrderRepository{pool: pool}
+}
+
+func (r *OrderRepository) Create(
+	ctx context.Context,
+	tableID string,
+	total_amount float64,
+	lat, lng float64,
+	items []model.OrderItem,
+) (model.Order, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.Order{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var order model.Order
+
+	orderQurey := `
+
+	INSERT INTO orders (table_id,total_amount,customer_lat,customer_lng)
+	VALUES ($1,$2,$3,$4)
+	RETURNING *
+	
+	`
+
+	err = tx.QueryRow(ctx, orderQurey, tableID, total_amount, lat, lng).Scan(
+		&order.ID,
+		&order.TableID,
+		&order.Status,
+		&order.TotalAmount,
+		&order.CustomerLat,
+		&order.CustomerLng,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+	)
+	if err != nil {
+		return model.Order{}, err
+	}
+	n := len(items)
+	menuItemIDs := make([]string, n)
+	quantities := make([]int32, n)
+	unitPrices := make([]float64, n)
+
+	for i, item := range items {
+		menuItemIDs[i] = item.MenuItemID
+		quantities[i] = int32(item.Quantity)
+		unitPrices[i] = item.UnitPrice
+	}
+
+	itemQuery := `
+
+	INSERT INTO order_items (order_id,menu_item_id,quantity,unit_price)
+	SELECT $1,menu_item_id,quantity,unit_price
+	FROM unnest ($2::uuid[],$3::int[],$4::numeric[])
+			AS t(menu_item_id,quantity,unit_price)
+	RETURNING id, order_id, menu_item_id, quantity, unit_price
+
+	
+	`
+
+	rows, err := tx.Query(ctx, itemQuery, order.ID, menuItemIDs, quantities, unitPrices)
+	if err != nil {
+		return model.Order{}, err
+	}
+	order.Items, err = pgx.CollectRows(rows, pgx.RowToStructByName[model.OrderItem])
+	if err != nil {
+		return model.Order{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return model.Order{}, err
+	}
+	return order, nil
+}
+
+func (r *OrderRepository) List(ctx context.Context, status string) ([]model.Order, error) {
+	query := `
+	
+	SELECT *
+	FROM orders
+	WHERE ($1 = '' or status = $1)
+	ORDER BY created_at DESC
+	
+	`
+	rows, err := r.pool.Query(ctx, query, status)
+	if err != nil {
+		return []model.Order{}, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByName[model.Order])
+}
+
+func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status string) (model.Order, error) {
+
+	query := `
+
+	UPDATE orders
+	SET status = $1, updated_at = NOW()
+	WHERE id=$2
+	RETURNING *
+
+	`
+	var order model.Order
+
+	err := r.pool.QueryRow(ctx, query, status, orderID).Scan(
+
+		&order.ID,
+		&order.TableID,
+		&order.Status,
+		&order.TotalAmount,
+		&order.CustomerLat,
+		&order.CustomerLng,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+	)
+	return order, err
+
+}
+func (r *OrderRepository) UpdatedStatusIfCurrent(ctx context.Context, orderID, currentStatus, NewStatus string) (model.Order, error) {
+
+	query := `
+
+	UPDATE orders
+	SET status = $1, updated_at = NOW()
+	WHERE id=$2 AND status = $3
+	RETURNING *
+
+	`
+	var order model.Order
+
+	err := r.pool.QueryRow(ctx, query, NewStatus, orderID, currentStatus).Scan(
+
+		&order.ID,
+		&order.TableID,
+		&order.Status,
+		&order.TotalAmount,
+		&order.CustomerLat,
+		&order.CustomerLng,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+	)
+	return order, err
+
+}

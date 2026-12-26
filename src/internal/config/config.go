@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -12,9 +13,9 @@ type Config struct{
 	Databaseurl string
 	JwtSecret  string
 	RedisUrl  string
-	ResturantLat string
-	ResturantLng string
-	GeofenceRadiusMeters string
+	ResturantLat float64
+	ResturantLng float64
+	GeofenceRadiusMeters float64
 
 }
 
@@ -34,14 +35,17 @@ func Load() Config{
 		log.Fatal("DATABASE_URL is required")
 	}
 	redisUrl:=os.Getenv("REDIS_URL")
+	restaurantLat, _ := strconv.ParseFloat(os.Getenv("RESTAURANT_LAT"), 64)
+	restaurantLng, _ := strconv.ParseFloat(os.Getenv("RESTAURANT_LNG"), 64)
+	geofenceRadius, _ := strconv.ParseFloat(os.Getenv("GEOFENCE_RADIUS_METERS"), 64)
 	return  Config{
 		Databaseurl: dbUrl,
 		Port: port,
 		RedisUrl: redisUrl,
 		JwtSecret: os.Getenv("JWT_SECRET"),
-		ResturantLat: os.Getenv("RESTAURANT_LAT"),
-		ResturantLng: os.Getenv("RESTAURANT_LNG"),
-		GeofenceRadiusMeters: os.Getenv("GEOFENCE_RADIUS_METERS"),
+		ResturantLat: restaurantLat,
+		ResturantLng: restaurantLng,
+		GeofenceRadiusMeters: geofenceRadius,
 	}
 
 }

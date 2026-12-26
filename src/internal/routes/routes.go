@@ -6,19 +6,29 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(r *gin.Engine, staffHandler *handler.StaffHandler, tableHadler *handler.TableHandler,menuHandler *handler.MenuHandler, jwtSecret string) {
+func Setup(
+	r *gin.Engine, staffHandler *handler.StaffHandler,
+	tableHadler *handler.TableHandler,
+	menuHandler *handler.MenuHandler,
+	orderHandler *handler.OrderHandler,
+	jwtSecret string) {
 	v1 := r.Group("/api/v1")
 
 	// Public login route
 	v1.POST("/auth/login", staffHandler.Login)
-	v1.GET("/menu",menuHandler.List)
-
+	v1.GET("/menu", menuHandler.List)
+	v1.POST("/orders", orderHandler.Create)
+	
 	// Admin-only staff creation
 	admin := v1.Group("/admin", middleware.AuthRequired(jwtSecret, "admin"))
 	admin.POST("/staff", staffHandler.Create)
-	admin.POST("/tables",tableHadler.Create)
-	admin.GET("/tables",tableHadler.List)
-	admin.POST("/menu",menuHandler.Create)
-	admin.GET("/menu",menuHandler.List)
+	admin.POST("/tables", tableHadler.Create)
+	admin.GET("/tables", tableHadler.List)
+	admin.POST("/menu", menuHandler.Create)
+	admin.GET("/menu", menuHandler.List)
 
+	// Admin & Kitchen routes
+	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen"))
+	staff.GET("/orders", orderHandler.List)
+	staff.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
 }
