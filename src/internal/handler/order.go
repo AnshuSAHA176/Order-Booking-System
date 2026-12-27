@@ -121,3 +121,15 @@ func (h *OrderHandler) Stream(c *gin.Context) {
 }
 
 
+func (h *OrderHandler) CallWaiter (c *gin.Context) {
+	var req dto.CallWaiterRequest
+	if err := c.ShouldBindJSON(&req); err !=nil{
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err:= h.svc.CallWaiter(c.Request.Context(),req); err != nil{
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK,gin.H{"message":"waiter called"})
+}

@@ -6,11 +6,13 @@ import (
 	"log"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
+	"github.com/gin-gonic/gin"
 )
 
 type OrderService struct {
@@ -87,7 +89,7 @@ func (svc *OrderService) Create(ctx context.Context, req dto.CreateOrderRequest)
 			svc.broker.Publish("order.created", detail)
 		}
 	}
-	return  order,err
+	return order, err
 }
 
 func haversineMeters(lat1, lng1, lat2, lng2 float64) float64 {
@@ -166,4 +168,24 @@ func (s *OrderService) UpdateStatus(
 	}
 
 	return order, nil
+}
+
+func (s *OrderService) CallWaiter(ctx context.Context, req dto.CallWaiterRequest) error {
+	table, err := s.tableRepo.FindByQrToken(ctx, strings.TrimSpace(req.QRToken))
+	if err != nil || !table.IsActive {
+		return errors.New("invalid or inactive table")
+	}
+	if haversineMeters(req.Lat, req.Lng, s.resturantLat, s.resturantLng) > s.geofeanceRediusMeters {
+		return errors.New("you must be inside the restaurant to call a waiter")
+	}
+	if s.broker != nil {
+		s.broker.Publish("waiter.called",
+			gin.H{
+				"table_id":table.ID,
+				"table_number":table.TableNumber,
+				"note":req.Note,
+				"called_at":time.Now(),
+			})
+	}
+	return  nil
 }
