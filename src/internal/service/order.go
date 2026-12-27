@@ -3,18 +3,21 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 	"math"
 	"strings"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 )
 
 type OrderService struct {
 	orderRepo             *repository.OrderRepository
 	tableRepo             *repository.TableReposatory
 	menuRepo              *repository.MenuRepository
+	broker                *sse.Broker
 	resturantLat          float64
 	resturantLng          float64
 	geofeanceRediusMeters float64
@@ -24,12 +27,14 @@ func NewOrderService(
 	orderRepo *repository.OrderRepository,
 	tableRepo *repository.TableReposatory,
 	menuRepo *repository.MenuRepository,
+	broker *sse.Broker,
 	resturantLat, resturantLng, geofeanceRediusMeters float64,
 ) *OrderService {
 	return &OrderService{
 		orderRepo:             orderRepo,
 		tableRepo:             tableRepo,
 		menuRepo:              menuRepo,
+		broker:                broker,
 		resturantLat:          resturantLat,
 		resturantLng:          resturantLng,
 		geofeanceRediusMeters: geofeanceRediusMeters,
@@ -67,8 +72,22 @@ func (svc *OrderService) Create(ctx context.Context, req dto.CreateOrderRequest)
 		})
 	}
 	totalAmount = math.Round(totalAmount*100) / 100
-	return svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng, orderItems)
-
+	order, err := svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng, orderItems)
+	if err != nil {
+		return model.Order{}, err
+	}
+	if svc.broker == nil {
+		log.Println("SSE: broker is nil")
+	} else {
+		detail, err := svc.orderRepo.FindByID(ctx, order.ID)
+		if err != nil {
+			log.Printf("SSE: FindByIDWithDetails failed: %v\n", err)
+		} else {
+			log.Printf("SSE: publishing order.created for %s\n", order.ID)
+			svc.broker.Publish("order.created", detail)
+		}
+	}
+	return  order,err
 }
 
 func haversineMeters(lat1, lng1, lat2, lng2 float64) float64 {
@@ -91,31 +110,60 @@ func (s *OrderService) List(ctx context.Context, status string) ([]model.OrderDe
 	return s.orderRepo.List(ctx, strings.TrimSpace(status))
 }
 
-func (s *OrderService) FindByID (ctx context.Context, orderID string) (model.OrderDetail,error){
-	return  s.orderRepo.FindByID(ctx,strings.TrimSpace(orderID))
-} 
+func (s *OrderService) FindByID(ctx context.Context, orderID string) (model.OrderDetail, error) {
+	return s.orderRepo.FindByID(ctx, strings.TrimSpace(orderID))
+}
 
 var (
 	ErrForbiddenStatus = errors.New("kitchen can only change status from pending to preparing")
 	ErrOrderNotUpdated = errors.New("order not found or not in pending status")
 )
 
-func (s *OrderService) UpdateStatus(ctx context.Context, role, orderId, newStatus string) (model.Order, error) {
+func (s *OrderService) UpdateStatus(
+	ctx context.Context,
+	role, orderId, newStatus string,
+) (model.Order, error) {
+
 	newStatus = strings.TrimSpace(newStatus)
 
-	if role == "admin" {
-		return s.orderRepo.UpdatedStatus(ctx, orderId, newStatus)
-	}
-	if role == "kitchen" {
+	var (
+		order model.Order
+		err   error
+	)
+
+	switch role {
+	case "admin":
+		order, err = s.orderRepo.UpdatedStatus(
+			ctx, orderId, newStatus,
+		)
+
+	case "kitchen":
 		if newStatus != "preparing" {
 			return model.Order{}, ErrForbiddenStatus
 		}
-		order, err := s.orderRepo.UpdatedStatusIfCurrent(ctx, orderId, "pending", newStatus)
+
+		order, err = s.orderRepo.UpdatedStatusIfCurrent(
+			ctx, orderId, "pending", newStatus,
+		)
+
 		if err != nil {
 			return model.Order{}, ErrOrderNotUpdated
 		}
-		return order, nil
-	}
-	return model.Order{}, ErrForbiddenStatus
 
+	default:
+		return model.Order{}, ErrForbiddenStatus
+	}
+
+	if err != nil {
+		return model.Order{}, err
+	}
+
+	// Publish event after successful status update.
+	if s.broker != nil {
+		if detail, err := s.orderRepo.FindByID(ctx, orderId); err == nil {
+			s.broker.Publish("order.status_updated", detail)
+		}
+	}
+
+	return order, nil
 }

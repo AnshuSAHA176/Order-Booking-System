@@ -34,4 +34,5 @@ func Setup(
 	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen"))
 	staff.GET("/orders", orderHandler.List)
 	staff.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
+	staff.GET("/orders/stream", orderHandler.Stream)
 }

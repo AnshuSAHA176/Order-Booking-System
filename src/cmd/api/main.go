@@ -10,6 +10,7 @@ import (
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/routes"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/service"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/AnshuSAHA176/movie-order-system/src/pkg/database"
 	"github.com/gin-gonic/gin"
 )
@@ -21,6 +22,11 @@ func main() {
 		log.Fatalf("db connection failed: %v", err)
 	}
 	defer pool.Close()
+
+
+	// BROKER
+
+	broker:= sse.NewBroker()
 	// WIRES STAFF
 	staffRepo := repository.NewStaffRepository(pool)
 	staffSvc := service.NewStaffService(staffRepo, cfg.JwtSecret)
@@ -40,8 +46,8 @@ func main() {
 	// WIRED ORDER
 
 	orderRepo := repository.NewOrderRepository(pool)
-	orderSvc := service.NewOrderService(orderRepo, tableRepo, menuRepo, cfg.ResturantLat, cfg.ResturantLng, cfg.GeofenceRadiusMeters)
-	orderHandler := handler.NewOrderHandler(orderSvc)
+	orderSvc := service.NewOrderService(orderRepo, tableRepo, menuRepo,broker, cfg.ResturantLat, cfg.ResturantLng, cfg.GeofenceRadiusMeters)
+	orderHandler := handler.NewOrderHandler(orderSvc,broker)
 
 	route := gin.Default()
 	route.SetTrustedProxies(nil)

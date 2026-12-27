@@ -2,19 +2,23 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/service"
+	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/gin-gonic/gin"
 )
 
 type OrderHandler struct {
-	svc *service.OrderService
+	svc    *service.OrderService
+	broker *sse.Broker
 }
 
-func NewOrderHandler(svc *service.OrderService) *OrderHandler {
-	return &OrderHandler{svc: svc}
+func NewOrderHandler(svc *service.OrderService, broker *sse.Broker) *OrderHandler {
+	return &OrderHandler{svc: svc, broker: broker}
 }
 
 func (h *OrderHandler) Create(c *gin.Context) {
@@ -35,7 +39,7 @@ func (h *OrderHandler) List(c *gin.Context) {
 	status := c.Query("status")
 	orders, err := h.svc.List(c.Request.Context(), status)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders"+err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders" + err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, orders)
@@ -67,14 +71,53 @@ func (h *OrderHandler) UpdateStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, order)
 }
 
-
-func (h *OrderHandler) GetByID (c *gin.Context){
+func (h *OrderHandler) GetByID(c *gin.Context) {
 
 	orderID := c.Param("id")
-	order,err:= h.svc.FindByID(c.Request.Context(),orderID)
-	if err!=nil{
-		c.JSON(http.StatusNotFound, gin.H{"error": "order not found "+err.Error()})
+	order, err := h.svc.FindByID(c.Request.Context(), orderID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "order not found " + err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK,order)
+	c.JSON(http.StatusOK, order)
 }
+
+func (h *OrderHandler) Stream(c *gin.Context) {
+
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+	flusher, ok := c.Writer.(http.Flusher)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "streaming unsupported"})
+		return
+	}
+
+	ch := h.broker.Subscribe()
+	defer h.broker.UnSubscribe(ch)
+
+	fmt.Fprint(c.Writer, ": connected\n\n")
+	flusher.Flush()
+	heartbeat := time.NewTicker(25 * time.Second)
+	defer heartbeat.Stop()
+	ctx := c.Request.Context()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case msg, open := <-ch:
+			if !open {
+				return
+			}
+			_, _ = c.Writer.Write(msg)
+			flusher.Flush()
+		case <-heartbeat.C:
+			fmt.Fprint(c.Writer, ": ping\n\n")
+			flusher.Flush()
+		}
+	}
+}
+
+
