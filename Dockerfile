@@ -6,7 +6,7 @@ RUN go mod download
 
 COPY . . 
 
-RUN CGO_ENABLE=0 GOOS=linux go build -o server ./src/cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -o server ./src/cmd/api
 
 FROM alpine:3.21
 WORKDIR /app
