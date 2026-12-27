@@ -2,8 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/config"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/handler"
@@ -46,7 +50,18 @@ func main() {
 	// WIRED ORDER
 
 	orderRepo := repository.NewOrderRepository(pool)
-	orderSvc := service.NewOrderService(orderRepo, tableRepo, menuRepo, broker, cfg.ResturantLat, cfg.ResturantLng, cfg.GeofenceRadiusMeters)
+	orderSvc := service.NewOrderService(
+		orderRepo,
+		tableRepo,
+		menuRepo,
+		broker,
+		cfg.ResturantLat,
+		cfg.ResturantLng,
+		cfg.GeofenceRadiusMeters,
+		cfg.GstRatePercent,
+		cfg.RestaurantName,
+		cfg.RestaurantGSTIN,
+	)
 	orderHandler := handler.NewOrderHandler(orderSvc, broker)
 	// WIRED DASHBOARD
 
@@ -71,6 +86,28 @@ func main() {
 		orderHandler,
 		dashboardHandler,
 		cfg.JwtSecret)
-	log.Printf("listening on :%s", cfg.Port)
-	log.Fatal(route.Run(":" + cfg.Port))
+
+	srv:= &http.Server{
+		Addr: ":" + cfg.Port,
+		Handler: route,
+	}
+	go func ()  {
+		log.Printf("server listening on :%s",cfg.Port)
+		if err:= srv.ListenAndServe(); err != nil && !errors.Is(err,http.ErrServerClosed){
+			log.Fatalf("listen error: %v", err)
+		}
+		
+	}()
+
+	ctx,stop:= signal.NotifyContext(context.Background(),syscall.SIGINT,syscall.SIGTERM)
+	defer stop()
+	<-ctx.Done()
+	log.Println("shutting down gracefully...")
+	broker.Close()
+	shutdownCtx,cancel := context.WithTimeout(context.Background(),10*time.Second)
+	defer cancel()
+	if err:= srv.Shutdown(shutdownCtx); err !=nil{
+		log.Printf("forced shutdown error: %v", err)
+	}
+	log.Println("server exited cleanly")
 }

@@ -39,8 +39,9 @@ func Setup(
 	admin.GET("/dashboard/top-items", dashboardHandler.GetTopItems)
 
 	// Admin & Kitchen routes
-	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen"))
+	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen","waiter"))
 	staff.GET("/orders", orderHandler.List)
 	staff.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
 	staff.GET("/orders/stream", orderHandler.Stream)
+	staff.GET("/orders/:id/bill", orderHandler.GetBill)
 }

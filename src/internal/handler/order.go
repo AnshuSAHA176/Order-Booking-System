@@ -148,3 +148,17 @@ func (h *OrderHandler) Delete (c *gin.Context){
 	c.JSON(http.StatusOK, gin.H{"message": "order deleted", "id": id})
 
 }
+
+func (h *OrderHandler) GetBill (c *gin.Context){
+	id := c.Param("id")
+	bill,err:= h.svc.GetBill(c.Request.Context(),id)
+	if err != nil{
+		if errors.Is(err,pgx.ErrNoRows){
+			c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate bill"})
+		return
+	}
+	c.JSON(http.StatusOK,bill)
+}

@@ -23,6 +23,9 @@ type OrderService struct {
 	resturantLat          float64
 	resturantLng          float64
 	geofeanceRediusMeters float64
+	gstRatePercent        float64
+	restaurantName        string
+	restaurantGSTIN       string
 }
 
 func NewOrderService(
@@ -30,7 +33,8 @@ func NewOrderService(
 	tableRepo *repository.TableReposatory,
 	menuRepo *repository.MenuRepository,
 	broker *sse.Broker,
-	resturantLat, resturantLng, geofeanceRediusMeters float64,
+	resturantLat, resturantLng, geofeanceRediusMeters,gstRatePercent float64,
+	restaurantName,restaurantGSTIN string,
 ) *OrderService {
 	return &OrderService{
 		orderRepo:             orderRepo,
@@ -40,6 +44,9 @@ func NewOrderService(
 		resturantLat:          resturantLat,
 		resturantLng:          resturantLng,
 		geofeanceRediusMeters: geofeanceRediusMeters,
+		gstRatePercent: gstRatePercent,
+		restaurantName: restaurantName,
+		restaurantGSTIN: restaurantGSTIN,
 	}
 }
 
@@ -200,5 +207,54 @@ func (s *OrderService) Delete(ctx context.Context, id string) error {
 			"id": id,
 		})
 	}
-	return  nil
+	return nil
+}
+
+func round2(v float64) float64 {
+	return math.Round(v*100) / 100
+}
+
+func (s *OrderService) GetBill(ctx context.Context, orderID string) (*dto.BillResponse, error) {
+	detail, err := s.orderRepo.FindByID(ctx, strings.TrimSpace(orderID))
+	if err != nil {
+		return nil, err
+	}
+	items := make([]dto.BillItem, 0, len(detail.Items))
+	var subtotal float64
+
+	for _, it := range detail.Items {
+		lineTotal := round2(it.LineTotal)
+		subtotal += lineTotal
+		items = append(items, dto.BillItem{
+			MenuItemID: it.MenuItemID,
+			Name:       it.Name,
+			VegNonVeg:  it.VegNonVeg,
+			Quantity:   it.Quantity,
+			UnitPrice:  it.UnitPrice,
+			LineTotal:  it.LineTotal,
+		})
+	}
+	subtotal = round2(subtotal)
+	halfRate := s.gstRatePercent / 2
+	cgst := round2(subtotal * halfRate / 100)
+	sgst := round2(subtotal * halfRate / 100)
+	totalTax := round2(cgst + sgst)
+	grandTotal := round2(subtotal + totalTax)
+	return &dto.BillResponse{
+		OrderID:        detail.ID,
+		Table_Number:   detail.TableNumber,
+		Status:         detail.Status,
+		ResturantName:  s.restaurantName,
+		GSTIN:          s.restaurantGSTIN,
+		Items:          items,
+		Subtotal:       subtotal,
+		GSTRatePercent: s.gstRatePercent,
+		CGSTRate:       halfRate,
+		CGSTAmount:     cgst,
+		SGSTRATE:       halfRate,
+		SGSTAmount:     sgst,
+		TotalTax:       totalTax,
+		GrandTotal:     grandTotal,
+		GeneratedAt:    time.Now(),
+	}, nil
 }

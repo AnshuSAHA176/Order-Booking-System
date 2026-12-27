@@ -18,6 +18,9 @@ type Config struct {
 	ResturantLng         float64
 	GeofenceRadiusMeters float64
 	AllowedOrigins       []string
+	RestaurantGSTIN      string
+	RestaurantName       string
+	GstRatePercent       float64
 }
 
 func Load() Config {
@@ -37,6 +40,7 @@ func Load() Config {
 	restaurantLat, _ := strconv.ParseFloat(os.Getenv("RESTAURANT_LAT"), 64)
 	restaurantLng, _ := strconv.ParseFloat(os.Getenv("RESTAURANT_LNG"), 64)
 	geofenceRadius, _ := strconv.ParseFloat(os.Getenv("GEOFENCE_RADIUS_METERS"), 64)
+	gstRatePercent, _ := strconv.ParseFloat(os.Getenv("GST_RATE_PERCENT"), 64)
 	rowOrigins := os.Getenv("ALLOWED_ORIGINS")
 	var allowedOrigins []string
 	for _, o := range strings.Split(rowOrigins, ",") {
@@ -53,6 +57,9 @@ func Load() Config {
 		ResturantLng:         restaurantLng,
 		GeofenceRadiusMeters: geofenceRadius,
 		AllowedOrigins:       allowedOrigins,
+		RestaurantGSTIN:      os.Getenv("RESTAURANT_GSTIN"),
+		RestaurantName:       os.Getenv("RESTAURANT_NAME"),
+		GstRatePercent:       gstRatePercent,
 	}
 
 }

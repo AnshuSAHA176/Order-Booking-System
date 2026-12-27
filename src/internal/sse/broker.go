@@ -39,6 +39,15 @@ func (b *Broker) UnSubscribe(ch chan []byte) {
 	b.mu.Unlock()
 }
 
+func (b *Broker) Close(){
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for ch:= range b.clients{
+		delete(b.clients,ch)
+		close(ch)
+	}
+}
+
 func (b *Broker) Publish(eventType string, data any) {
 	payload, err := json.Marshal(data)
 	if err != nil {
