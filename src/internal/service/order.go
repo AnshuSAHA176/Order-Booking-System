@@ -181,11 +181,24 @@ func (s *OrderService) CallWaiter(ctx context.Context, req dto.CallWaiterRequest
 	if s.broker != nil {
 		s.broker.Publish("waiter.called",
 			gin.H{
-				"table_id":table.ID,
-				"table_number":table.TableNumber,
-				"note":req.Note,
-				"called_at":time.Now(),
+				"table_id":     table.ID,
+				"table_number": table.TableNumber,
+				"note":         req.Note,
+				"called_at":    time.Now(),
 			})
+	}
+	return nil
+}
+
+func (s *OrderService) Delete(ctx context.Context, id string) error {
+	id = strings.TrimSpace(id)
+	if err := s.orderRepo.Delete(ctx, id); err != nil {
+		return err
+	}
+	if s.broker != nil {
+		s.broker.Publish("order.delete", map[string]any{
+			"id": id,
+		})
 	}
 	return  nil
 }

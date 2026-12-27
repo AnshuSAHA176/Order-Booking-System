@@ -233,3 +233,15 @@ func (r *OrderRepository) FindByID(ctx context.Context, orderID string) (model.O
 	)
 	return order, err
 }
+
+
+func (r *OrderRepository) Delete (ctx context.Context, id string) error {
+	tag,err:= r.pool.Exec(ctx,`DELETE FROM orders WHERE id = $1`,id)
+	if err != nil{
+		return err
+	}
+	if tag.RowsAffected() == 0{
+		return pgx.ErrNoRows
+	}
+	return  nil
+}

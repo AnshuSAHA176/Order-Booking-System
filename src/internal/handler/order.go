@@ -10,6 +10,7 @@ import (
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/service"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 type OrderHandler struct {
@@ -132,4 +133,18 @@ func (h *OrderHandler) CallWaiter (c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK,gin.H{"message":"waiter called"})
+}
+
+func (h *OrderHandler) Delete (c *gin.Context){
+	id:= c.Param("id")
+	if err:= h.svc.Delete(c.Request.Context(),id); err!=nil{
+		if errors.Is(err,pgx.ErrNoRows){
+			c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete order"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "order deleted", "id": id})
+
 }

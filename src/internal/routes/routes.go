@@ -11,7 +11,10 @@ func Setup(
 	tableHadler *handler.TableHandler,
 	menuHandler *handler.MenuHandler,
 	orderHandler *handler.OrderHandler,
+	dashboardHandler *handler.DashboardHandler,
 	jwtSecret string) {
+
+	
 	v1 := r.Group("/api/v1")
 
 	// Public login route
@@ -30,6 +33,10 @@ func Setup(
 	admin.GET("/menu", menuHandler.List)
 	admin.PATCH("/menu/:id", menuHandler.Update)
 	admin.PATCH("/tables/:id", tableHadler.Update)
+	admin.DELETE("/orders/:id", orderHandler.Delete)
+
+	admin.GET("/dashboard/summary", dashboardHandler.GetSummary)
+	admin.GET("/dashboard/top-items", dashboardHandler.GetTopItems)
 
 	// Admin & Kitchen routes
 	staff := v1.Group("", middleware.AuthRequired(jwtSecret, "admin", "kitchen"))
