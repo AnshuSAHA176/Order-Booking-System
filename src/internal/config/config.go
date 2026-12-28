@@ -21,6 +21,7 @@ type Config struct {
 	RestaurantGSTIN      string
 	RestaurantName       string
 	GstRatePercent       float64
+	RedisURL             string
 }
 
 func Load() Config {
@@ -60,6 +61,7 @@ func Load() Config {
 		RestaurantGSTIN:      os.Getenv("RESTAURANT_GSTIN"),
 		RestaurantName:       os.Getenv("RESTAURANT_NAME"),
 		GstRatePercent:       gstRatePercent,
+		RedisURL:             os.Getenv("RedisURL"),
 	}
 
 }

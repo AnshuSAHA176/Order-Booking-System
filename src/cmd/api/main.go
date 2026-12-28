@@ -17,6 +17,7 @@ import (
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/service"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/AnshuSAHA176/movie-order-system/src/pkg/database"
+	"github.com/AnshuSAHA176/movie-order-system/src/pkg/redis"
 	"github.com/gin-gonic/gin"
 )
 
@@ -27,6 +28,12 @@ func main() {
 		log.Fatalf("db connection failed: %v", err)
 	}
 	defer pool.Close()
+	rdb,err := redis.NewClint(cfg.RedisURL)
+	if err != nil{
+		log.Fatalf("redis connection failed: %v", err)
+	}
+	defer rdb.Close()
+	
 
 	// BROKER
 
