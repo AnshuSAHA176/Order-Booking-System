@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/gin-contrib/gzip"
 	"context"
 	"errors"
 	"log"
@@ -28,12 +29,11 @@ func main() {
 		log.Fatalf("db connection failed: %v", err)
 	}
 	defer pool.Close()
-	rdb,err := redis.NewClint(cfg.RedisURL)
-	if err != nil{
+	rdb, err := redis.NewClint(cfg.RedisURL)
+	if err != nil {
 		log.Fatalf("redis connection failed: %v", err)
 	}
 	defer rdb.Close()
-	
 
 	// BROKER
 
@@ -53,7 +53,7 @@ func main() {
 
 	menuRepo := repository.NewMenuRepository(pool)
 	menuSvc := service.NewMenuService(menuRepo)
-	menuHandler := handler.NewMenuHandler(menuSvc,rdb)
+	menuHandler := handler.NewMenuHandler(menuSvc, rdb)
 	// WIRED ORDER
 
 	orderRepo := repository.NewOrderRepository(pool)
@@ -77,6 +77,7 @@ func main() {
 	dashboardHandler := handler.NewDashboardHandler(dashboardService)
 
 	route := gin.Default()
+	route.Use(gzip.Gzip(gzip.DefaultCompression,gzip.WithExcludedPaths([]string{"/api/v1/orders/stream"})))
 	route.Use(middleware.CORS(cfg.AllowedOrigins))
 	route.GET("/health", func(ctx *gin.Context) {
 		if err := pool.Ping(ctx.Request.Context()); err != nil {
@@ -94,26 +95,26 @@ func main() {
 		dashboardHandler,
 		cfg.JwtSecret)
 
-	srv:= &http.Server{
-		Addr: ":" + cfg.Port,
+	srv := &http.Server{
+		Addr:    ":" + cfg.Port,
 		Handler: route,
 	}
-	go func ()  {
-		log.Printf("server listening on :%s",cfg.Port)
-		if err:= srv.ListenAndServe(); err != nil && !errors.Is(err,http.ErrServerClosed){
+	go func() {
+		log.Printf("server listening on :%s", cfg.Port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("listen error: %v", err)
 		}
-		
+
 	}()
 
-	ctx,stop:= signal.NotifyContext(context.Background(),syscall.SIGINT,syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	<-ctx.Done()
 	log.Println("shutting down gracefully...")
 	broker.Close()
-	shutdownCtx,cancel := context.WithTimeout(context.Background(),10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err:= srv.Shutdown(shutdownCtx); err !=nil{
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("forced shutdown error: %v", err)
 	}
 	log.Println("server exited cleanly")
