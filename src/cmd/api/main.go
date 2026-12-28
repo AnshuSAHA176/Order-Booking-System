@@ -53,7 +53,7 @@ func main() {
 
 	menuRepo := repository.NewMenuRepository(pool)
 	menuSvc := service.NewMenuService(menuRepo)
-	menuHandler := handler.NewMenuHandler(menuSvc)
+	menuHandler := handler.NewMenuHandler(menuSvc,rdb)
 	// WIRED ORDER
 
 	orderRepo := repository.NewOrderRepository(pool)
