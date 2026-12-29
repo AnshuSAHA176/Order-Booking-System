@@ -124,44 +124,86 @@ func (h *OrderHandler) Stream(c *gin.Context) {
 	}
 }
 
-
-func (h *OrderHandler) CallWaiter (c *gin.Context) {
+func (h *OrderHandler) CallWaiter(c *gin.Context) {
 	var req dto.CallWaiterRequest
-	if err := c.ShouldBindJSON(&req); err !=nil{
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err:= h.svc.CallWaiter(c.Request.Context(),req); err != nil{
+	if err := h.svc.CallWaiter(c.Request.Context(), req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK,gin.H{"message":"waiter called"})
+	c.JSON(http.StatusOK, gin.H{"message": "waiter called"})
 }
 
-func (h *OrderHandler) Delete (c *gin.Context){
-	id:= c.Param("id")
-	if err:= h.svc.Delete(c.Request.Context(),id); err!=nil{
-		if errors.Is(err,pgx.ErrNoRows){
+func (h *OrderHandler) Delete(c *gin.Context) {
+	id := c.Param("id")
+	if err := h.svc.Delete(c.Request.Context(), id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete order"})
 		return
 	}
+
 	c.JSON(http.StatusOK, gin.H{"message": "order deleted", "id": id})
 
 }
 
-func (h *OrderHandler) GetBill (c *gin.Context){
+func (h *OrderHandler) GetBill(c *gin.Context) {
 	id := c.Param("id")
-	bill,err:= h.svc.GetBill(c.Request.Context(),id)
-	if err != nil{
-		if errors.Is(err,pgx.ErrNoRows){
+	bill, err := h.svc.GetBill(c.Request.Context(), id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate bill"})
 		return
 	}
-	c.JSON(http.StatusOK,bill)
+	c.JSON(http.StatusOK, bill)
+}
+
+func (h *OrderHandler) UpdateOrderItems(c *gin.Context) {
+	orderID := c.Param("id")
+	var req dto.UpdateOrderItemsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "message": `"{
+  "new_item_quantity": {
+    "item-uuid-1": 3,
+    "item-uuid-2": 1
+  },
+  "delete_items": ["item-uuid-3"]
+}"`},
+		)
+		return
+	}
+	role := c.GetString("role")
+	order, err := h.svc.UpdateOrderItems(
+		c.Request.Context(),
+		role,
+		orderID,
+		req.NewItemQuantity,
+		req.DeleteItems,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrForbiddenOrderEdit):
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		case errors.Is(err, service.ErrEmptyUpdate),
+			errors.Is(err, service.ErrInvalidQuantity):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		case errors.Is(err, service.ErrOrderNotPending):
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		case errors.Is(err, service.ErrOrderItemNotFound),
+			errors.Is(err, pgx.ErrNoRows):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update order items"})
+		}
+		return
+	}
+	c.JSON(http.StatusOK, order)
 }

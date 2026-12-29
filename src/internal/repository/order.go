@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/jackc/pgx/v5"
@@ -163,10 +165,10 @@ func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status str
 }
 func (r *OrderRepository) UpdatedStatusIfCurrent(
 	ctx context.Context,
-	 orderID, 
-	 currentStatus, 
-	 NewStatus string,
-	 ) (*model.Order, error) {
+	orderID,
+	currentStatus,
+	NewStatus string,
+) (*model.Order, error) {
 
 	query := `
 
@@ -239,14 +241,128 @@ func (r *OrderRepository) FindByID(ctx context.Context, orderID string) (model.O
 	return order, err
 }
 
-
-func (r *OrderRepository) Delete (ctx context.Context, id string) error {
-	tag,err:= r.pool.Exec(ctx,`DELETE FROM orders WHERE id = $1`,id)
-	if err != nil{
+func (r *OrderRepository) Delete(ctx context.Context, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM orders WHERE id = $1`, id)
+	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0{
+	if tag.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}
-	return  nil
+	return nil
+}
+
+var (
+	ErrOrderNotPending   = errors.New("order is not pending")
+	ErrOrderItemNotFound = errors.New("order item not found")
+	ErrMenuItemUnavail   = errors.New("menu item unavailable or not found")
+)
+
+func (r *OrderRepository) UpdateOrderItem(
+    ctx context.Context,
+    orderID string,
+    newItemQuantity map[string]int,
+    deleteItems []string,
+) (model.Order, error) {
+
+    tx, err := r.pool.Begin(ctx)
+    if err != nil {
+        return model.Order{}, err
+    }
+    defer tx.Rollback(ctx)
+
+    // 1. Lock the order and check its status.
+    var status string
+
+    err = tx.QueryRow(ctx, `
+        SELECT status
+        FROM orders
+        WHERE id = $1
+        FOR UPDATE
+    `, orderID).Scan(&status)
+
+    if err != nil {
+        return model.Order{}, err
+    }
+
+    if status != "pending" {
+        return model.Order{}, ErrOrderNotPending
+    }
+
+    // 2. Update item quantities.
+    if len(newItemQuantity) > 0 {
+        data, err := json.Marshal(newItemQuantity)
+        if err != nil {
+            return model.Order{}, err
+        }
+
+        tag, err := tx.Exec(ctx, `
+            UPDATE order_items AS oi
+            SET quantity = v.quantity::int
+            FROM jsonb_each_text($1::jsonb) AS v(id, quantity)
+            WHERE oi.id = v.id::uuid
+              AND oi.order_id = $2
+        `, data, orderID)
+
+        if err != nil {
+            return model.Order{}, err
+        }
+
+        if int(tag.RowsAffected()) != len(newItemQuantity) {
+            return model.Order{}, ErrOrderItemNotFound
+        }
+    }
+
+    // 3. Delete selected items.
+    if len(deleteItems) > 0 {
+        tag, err := tx.Exec(ctx, `
+            DELETE FROM order_items
+            WHERE order_id = $1
+              AND id = ANY($2::uuid[])
+        `, orderID, deleteItems)
+
+        if err != nil {
+            return model.Order{}, err
+        }
+
+        if int(tag.RowsAffected()) != len(deleteItems) {
+            return model.Order{}, ErrOrderItemNotFound
+        }
+    }
+
+    // 4. Recalculate the order total.
+    var order model.Order
+
+    err = tx.QueryRow(ctx, `
+        UPDATE orders
+        SET
+            total_amount = (
+                SELECT COALESCE(SUM(quantity * unit_price), 0)
+                FROM order_items
+                WHERE order_id = $1
+            ),
+            updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, table_id, status, total_amount, customer_lat, customer_lng, created_at, updated_at
+    `, orderID).Scan(
+        &order.ID,
+        &order.TableID,
+        &order.Status,
+        &order.TotalAmount,
+        &order.CustomerLat,
+        &order.CustomerLng,
+        &order.CreatedAt,
+        &order.UpdatedAt,
+    )
+
+    if err != nil {
+        return model.Order{}, err
+    }
+
+    // 5. Commit transaction.
+    if err := tx.Commit(ctx); err != nil {
+        return model.Order{}, err
+    }
+
+    return order, nil
 }

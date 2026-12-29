@@ -30,13 +30,21 @@ type OrderService struct {
 }
 
 var allowedTransitions = map[string]map[string]bool{
-	"pending":   {"preparing":true, "cancelled":true},
-	"preparing": {"ready":true, "cancelled":true},
-	"ready":     {"paid":true, "cancelled":true},
+	"pending":   {"preparing": true, "cancelled": true},
+	"preparing": {"ready": true, "cancelled": true},
+	"ready":     {"paid": true, "cancelled": true},
 	"paid":      {},
 	"cancelled": {},
 }
 
+var (
+	ErrForbiddenOrderEdit = errors.New("only waiter or admin can modify order items")
+	ErrOrderNotPending    = errors.New("order can only be modified while pending")
+	ErrOrderItemNotFound  = errors.New("order item not found")
+	ErrEmptyUpdate        = errors.New("provide menu_item_id or quantity to update")
+	ErrInvalidQuantity    = errors.New("quantity must be greater than 0")
+	ErrMenuItemUnavail    = errors.New("menu item unavailable or not found")
+)
 
 var (
 	ErrForbiddenStatus   = errors.New("your role cannot set this status")
@@ -148,6 +156,11 @@ func (s *OrderService) UpdateStatus(
 	var expectedCurrent string
 
 	switch role {
+	case "waiter":
+		if newStatus != "cancelled" {
+			return nil, ErrForbiddenStatus
+		}
+		expectedCurrent = "pending"
 	case "kitchen":
 		switch newStatus {
 		case "preparing":
@@ -269,4 +282,57 @@ func (s *OrderService) GetBill(ctx context.Context, orderID string) (*dto.BillRe
 		GrandTotal:     grandTotal,
 		GeneratedAt:    time.Now(),
 	}, nil
+}
+
+func (s *OrderService) UpdateOrderItems(
+	ctx context.Context,
+	role, orderID string,
+	newItemQuantity map[string]int,
+	deleteItems []string,
+) (model.Order, error) {
+	role = strings.ToLower(strings.TrimSpace(role))
+	if role != "waiter" && role != "admin" {
+		return model.Order{}, ErrForbiddenOrderEdit
+	}
+	deleteSet := make(map[string]bool, len(deleteItems))
+	cleanDeletes := make([]string, 0, len(deleteItems))
+	for _, id := range deleteItems {
+		trimmed := strings.TrimSpace(id)
+		if trimmed == "" || deleteSet[trimmed] {
+			continue
+		}
+		deleteSet[trimmed] = true
+		cleanDeletes = append(cleanDeletes, trimmed)
+	}
+	cleanUpdates := make(map[string]int, len(newItemQuantity))
+	for id, qty := range newItemQuantity {
+		trimmed := strings.TrimSpace(id)
+		if trimmed == "" || deleteSet[trimmed] {
+			continue
+		}
+		if qty <= 0 {
+			return model.Order{}, ErrInvalidQuantity
+		}
+		cleanUpdates[trimmed] = qty
+	}
+	if len(cleanUpdates) == 0 && len(cleanDeletes) == 0 {
+		return model.Order{}, ErrEmptyUpdate
+	}
+	order, err := s.orderRepo.UpdateOrderItem(ctx, orderID, cleanUpdates, cleanDeletes)
+	if err != nil {
+		switch {
+		case errors.Is(err, repository.ErrOrderNotPending):
+			return model.Order{}, ErrOrderNotPending
+		case errors.Is(err, repository.ErrOrderItemNotFound):
+			return model.Order{}, ErrOrderItemNotFound
+		default:
+			return model.Order{}, err
+		}
+	}
+	if s.broker != nil {
+		if detail, err := s.orderRepo.FindByID(ctx, orderID); err == nil {
+			s.broker.Publish("order.updated", detail)
+		}
+	}
+	return order, nil
 }

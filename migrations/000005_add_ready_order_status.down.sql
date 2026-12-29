@@ -4,3 +4,4 @@ ALTER TABLE orders
 ALTER TABLE orders
     ADD CONSTRAINT order_status_check
     CHECK (status IN ('pending','preparing','paid','cancelled'));
+    

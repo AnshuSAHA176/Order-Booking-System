@@ -44,4 +44,7 @@ func Setup(
 	staff.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
 	staff.GET("/orders/stream", orderHandler.Stream)
 	staff.GET("/orders/:id/bill", orderHandler.GetBill)
+
+	// UPDATE ORDER ITEM
+	v1.PATCH("/orders/:id/items", middleware.AuthRequired("waiter", "admin"), orderHandler.UpdateOrderItems)
 }
