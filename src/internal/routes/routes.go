@@ -46,5 +46,5 @@ func Setup(
 	staff.GET("/orders/:id/bill", orderHandler.GetBill)
 
 	// UPDATE ORDER ITEM
-	v1.PATCH("/orders/:id/items", middleware.AuthRequired("waiter", "admin"), orderHandler.UpdateOrderItems)
+	v1.PATCH("/orders/:id/items", middleware.AuthRequired(jwtSecret, "admin","waiter",), orderHandler.UpdateOrderItems)
 }
