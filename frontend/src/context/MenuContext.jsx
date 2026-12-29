@@ -27,9 +27,9 @@ export default function MenuContext({ children }) {
 
   // API call and store the data in global context.
   const loadMenu = useCallback(async () => {
-    setMenuData(menuResponse.data);
+    // setMenuData(menuResponse.data);
 
-    return;
+    // return;
 
     
     //production code
