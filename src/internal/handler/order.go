@@ -61,11 +61,14 @@ func (h *OrderHandler) UpdateStatus(c *gin.Context) {
 		switch {
 		case errors.Is(err, service.ErrForbiddenStatus):
 			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-		case errors.Is(err, service.ErrOrderNotUpdated):
+		case errors.Is(err, service.ErrInvalidTransition):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		case errors.Is(err, service.ErrStatusConflict):
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-		default:
+		case errors.Is(err, pgx.ErrNoRows):
 			c.JSON(http.StatusNotFound, gin.H{"error": "order not found"})
-
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update order status"})
 		}
 		return
 	}

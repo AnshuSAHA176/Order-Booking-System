@@ -13,6 +13,6 @@ type CreateOrderRequest struct{
 }
 
 type UpdateStatusRequest struct{
-	Status string `json:"status" binding:"required,oneof=pending preparing paid cancelled"`
+	Status string `json:"status" binding:"required,oneof=pending preparing ready paid cancelled"`
 }
 

@@ -161,7 +161,12 @@ func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status str
 	return order, err
 
 }
-func (r *OrderRepository) UpdatedStatusIfCurrent(ctx context.Context, orderID, currentStatus, NewStatus string) (model.Order, error) {
+func (r *OrderRepository) UpdatedStatusIfCurrent(
+	ctx context.Context,
+	 orderID, 
+	 currentStatus, 
+	 NewStatus string,
+	 ) (*model.Order, error) {
 
 	query := `
 
@@ -184,7 +189,7 @@ func (r *OrderRepository) UpdatedStatusIfCurrent(ctx context.Context, orderID, c
 		&order.CreatedAt,
 		&order.UpdatedAt,
 	)
-	return order, err
+	return &order, err
 
 }
 

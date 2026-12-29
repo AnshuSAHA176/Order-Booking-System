@@ -13,6 +13,7 @@ import (
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 type OrderService struct {
@@ -28,13 +29,28 @@ type OrderService struct {
 	restaurantGSTIN       string
 }
 
+var allowedTransitions = map[string]map[string]bool{
+	"pending":   {"preparing":true, "cancelled":true},
+	"preparing": {"ready":true, "cancelled":true},
+	"ready":     {"paid":true, "cancelled":true},
+	"paid":      {},
+	"cancelled": {},
+}
+
+
+var (
+	ErrForbiddenStatus   = errors.New("your role cannot set this status")
+	ErrInvalidTransition = errors.New("invalid order status transition")
+	ErrStatusConflict    = errors.New("order status was updated by someone else")
+)
+
 func NewOrderService(
 	orderRepo *repository.OrderRepository,
 	tableRepo *repository.TableReposatory,
 	menuRepo *repository.MenuRepository,
 	broker *sse.Broker,
-	resturantLat, resturantLng, geofeanceRediusMeters,gstRatePercent float64,
-	restaurantName,restaurantGSTIN string,
+	resturantLat, resturantLng, geofeanceRediusMeters, gstRatePercent float64,
+	restaurantName, restaurantGSTIN string,
 ) *OrderService {
 	return &OrderService{
 		orderRepo:             orderRepo,
@@ -44,9 +60,9 @@ func NewOrderService(
 		resturantLat:          resturantLat,
 		resturantLng:          resturantLng,
 		geofeanceRediusMeters: geofeanceRediusMeters,
-		gstRatePercent: gstRatePercent,
-		restaurantName: restaurantName,
-		restaurantGSTIN: restaurantGSTIN,
+		gstRatePercent:        gstRatePercent,
+		restaurantName:        restaurantName,
+		restaurantGSTIN:       restaurantGSTIN,
 	}
 }
 
@@ -122,59 +138,55 @@ func (s *OrderService) List(ctx context.Context, status string) ([]model.OrderDe
 func (s *OrderService) FindByID(ctx context.Context, orderID string) (model.OrderDetail, error) {
 	return s.orderRepo.FindByID(ctx, strings.TrimSpace(orderID))
 }
-
-var (
-	ErrForbiddenStatus = errors.New("kitchen can only change status from pending to preparing")
-	ErrOrderNotUpdated = errors.New("order not found or not in pending status")
-)
-
 func (s *OrderService) UpdateStatus(
 	ctx context.Context,
 	role, orderId, newStatus string,
-) (model.Order, error) {
+) (*model.Order, error) {
+	role = strings.ToLower(strings.TrimSpace(role))
+	newStatus = strings.ToLower(strings.TrimSpace(newStatus))
 
-	newStatus = strings.TrimSpace(newStatus)
-
-	var (
-		order model.Order
-		err   error
-	)
+	var expectedCurrent string
 
 	switch role {
-	case "admin":
-		order, err = s.orderRepo.UpdatedStatus(
-			ctx, orderId, newStatus,
-		)
-
 	case "kitchen":
-		if newStatus != "preparing" {
-			return model.Order{}, ErrForbiddenStatus
+		switch newStatus {
+		case "preparing":
+			expectedCurrent = "pending"
+		case "ready":
+			expectedCurrent = "preparing"
+		default:
+			return nil, ErrForbiddenStatus
 		}
 
-		order, err = s.orderRepo.UpdatedStatusIfCurrent(
-			ctx, orderId, "pending", newStatus,
-		)
-
+	case "admin":
+		current, err := s.orderRepo.FindByID(ctx, orderId)
 		if err != nil {
-			return model.Order{}, ErrOrderNotUpdated
+			return nil, err
 		}
+		if !allowedTransitions[current.Status][newStatus] {
+			return nil, ErrInvalidTransition
+		}
+		expectedCurrent = current.Status
 
 	default:
-		return model.Order{}, ErrForbiddenStatus
+		return nil, ErrForbiddenStatus
 	}
 
+	order, err := s.orderRepo.UpdatedStatusIfCurrent(ctx, orderId, expectedCurrent, newStatus)
 	if err != nil {
-		return model.Order{}, err
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrStatusConflict
+		}
+		return nil, err
 	}
 
-	// Publish event after successful status update.
 	if s.broker != nil {
-		if detail, err := s.orderRepo.FindByID(ctx, orderId); err == nil {
-			s.broker.Publish("order.status_updated", detail)
+		if details, err := s.orderRepo.FindByID(ctx, orderId); err == nil {
+			s.broker.Publish("order.status_updated", details)
 		}
 	}
 
-	return order, nil
+	return order, nil // use &order if UpdatedStatusIfCurrent returns (model.Order, error)
 }
 
 func (s *OrderService) CallWaiter(ctx context.Context, req dto.CallWaiterRequest) error {
