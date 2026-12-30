@@ -40,10 +40,21 @@ func (h *StaffHandler) Login(c *gin.Context) {
 		return
 	}
 	token, user, err := h.serv.Login(c, req.Email, req.Password)
+
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"token": token, "user": user})
+	c.SetSameSite(http.SameSiteNoneMode)
+	c.SetCookie(
+		"access_token",
+		token,
+		24*60*60,
+		"/",
+		"",
+		true,
+		true,
+	)
+	c.JSON(http.StatusOK, gin.H{"message": "login successfully", "user": user})
 
 }
