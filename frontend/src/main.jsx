@@ -6,16 +6,19 @@ import App from "./App.jsx";
 import { BrowserRouter } from "react-router-dom";
 import MenuContext from "./context/MenuContext.jsx";
 import CartContext from "./context/CartContext.jsx";
+import { AuthContext } from "./context/AuthContext.jsx";
 
 // StrictMode is only for development  not for production
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
-      <MenuContext>
-        <CartContext>
-          <App />
-        </CartContext>
-      </MenuContext>
+      <AuthContext>
+        <MenuContext>
+          <CartContext>
+            <App />
+          </CartContext>
+        </MenuContext>
+      </AuthContext>
     </BrowserRouter>
   </StrictMode>,
 );
