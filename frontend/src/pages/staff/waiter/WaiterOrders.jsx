@@ -154,8 +154,8 @@ export default function WaiterOrders() {
                           {item.name}
                         </span>
 
-                        <span className="shrink-0 text-stone-400">
-                          × {item.quantity}
+                        <span className="shrink-0 text-stone-500 font-bold">
+                          ×  {item.quantity}
                         </span>
                       </div>
 

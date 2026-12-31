@@ -22,9 +22,9 @@ export default function KitchenLayout() {
           md:peer-hover:ml-[250px]
         "
       >
-        <div className="block lg:hidden">
+        
         <KitchenNavbar />
-        </div>
+
 
         <main className="min-h-[calc(100vh-72px)]">
           <Outlet />

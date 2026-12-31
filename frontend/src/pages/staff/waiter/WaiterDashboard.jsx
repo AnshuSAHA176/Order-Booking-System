@@ -24,7 +24,7 @@ export default function WaiterDashboard() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#F8F7F4] px-3 py-5 sm:px-5 sm:py-6 lg:px-8">
+    <main className="min-h-screen bg-[#F8F7F4] p-4 sm:p-6 lg:p-8">
       {/* Dashboard Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
