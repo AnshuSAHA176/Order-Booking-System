@@ -143,7 +143,7 @@ export default function WaiterOrders() {
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <span
-                          className={`h-2.5 w-2.5 shrink-0 rounded-sm border ${
+                          className={`h-2.5 w-2.5  shrink-0 rounded-sm border ${
                             item.veg_nonveg === "veg"
                               ? "border-green-600"
                               : "border-red-600"
