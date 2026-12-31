@@ -1,8 +1,9 @@
-import { use, useState, useRef } from "react";
-import { BellRing, X, LoaderCircle, CheckCircle2 } from "lucide-react";
+import { useState, useRef } from "react";
+import { BellRing, LoaderCircle, CheckCircle2 } from "lucide-react";
 import { useCart } from "../../../context/CartContext.jsx";
 
 import axios from "axios";
+import { playWaiterSuccessSound } from "../../../hook/soundManager.js";
 
 export default function CallWaiterButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -52,6 +53,9 @@ export default function CallWaiterButton() {
       setIsRequested(true);
       setIsOpen(false);
       setNote("");
+      
+      void playWaiterSuccessSound();
+
     } catch (error) {
       console.error("Waiter API Error:", error);
     } finally {
