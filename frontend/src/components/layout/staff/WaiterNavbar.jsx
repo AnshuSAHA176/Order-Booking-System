@@ -98,8 +98,6 @@ export default function WaiterNavbar() {
             <Search size={22} />
           </button>
 
-          <CartButton />
-
           <button
             onClick={() => setDarkMode((prev) => !prev)}
             aria-label="Toggle theme"
