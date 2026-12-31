@@ -13,11 +13,13 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import RoleProtectedRoute from "./components/RoleProtectedRoute.jsx";
 
 import BossDashboard from "./pages/admin/BossDashboard.jsx";
-import WaiterDashboard from "./pages/staff/WaiterDashboard.jsx";
+import WaiterDashboard from "./pages/staff/waiter/WaiterDashboard.jsx";
 import KitchenDashboard from "./pages/staff/KitchenDashboard.jsx";
 import WaiterLayout from "./layouts/WaiterLayout.jsx";
 
 import KitchenLayout from "./layouts/KitchenLayout.jsx";
+import WaiterCalls from "./pages/staff/waiter/WaiterCalls.jsx";
+import WaiterMenu from "./pages/staff/waiter/WaiterMenu.jsx";
 
 export default function App() {
   return (
@@ -48,6 +50,16 @@ export default function App() {
                 <Route 
                   path="/waiter/dashboard" 
                   element={<WaiterDashboard />} 
+                />
+
+                <Route
+                  path="/waiter/calls"
+                  element={<WaiterCalls/>} 
+                />
+
+                <Route
+                  path="/waiter/menu"
+                  element={<WaiterMenu/>} 
                 />
               </Route>
             </Route>
