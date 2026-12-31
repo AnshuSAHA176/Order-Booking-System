@@ -11,10 +11,13 @@ import CustomerEntryFlow from "./components/entry_animation/CustomerEntryFlow.js
 import Login from "./pages/auth/Login.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import RoleProtectedRoute from "./components/RoleProtectedRoute.jsx";
+
 import BossDashboard from "./pages/admin/BossDashboard.jsx";
 import WaiterDashboard from "./pages/staff/WaiterDashboard.jsx";
 import KitchenDashboard from "./pages/staff/KitchenDashboard.jsx";
 import WaiterLayout from "./layouts/WaiterLayout.jsx";
+
+import KitchenLayout from "./layouts/KitchenLayout.jsx";
 
 export default function App() {
   return (
@@ -50,12 +53,13 @@ export default function App() {
             </Route>
 
             <Route element={<RoleProtectedRoute allowedRoles={["kitchen"]} />}>
+            <Route element={<KitchenLayout />}>
               <Route 
                 path="/kitchen/dashboard" 
                 element={<KitchenDashboard />} 
               />
             </Route>
-
+            </Route>
           </Route>
         </Routes>
       </PageTransition>

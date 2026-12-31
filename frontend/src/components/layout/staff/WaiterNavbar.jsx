@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { Search, Sun, Moon, X } from "lucide-react";
 import logo from "../../../assets/logo.png";
 import CartButton from "../../../pages/customer/components/cart/CartButton.jsx";
+import { Link } from "react-router-dom";
 
-export default function StaffNavbar() {
+export default function WaiterNavbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
@@ -27,8 +28,8 @@ export default function StaffNavbar() {
     <header className="sticky top-0 z-50 w-full">
       <nav className="relative mx-auto flex h-[60px] max-w-6xl items-center justify-between border border-stone-200 bg-white px-3 shadow-sm sm:px-5">
         {/* LOGO: Hidden on mobile while searching */}
-        <a
-          href="/menu"
+        <Link
+          to={"/waiter/dashboard"}
           className={`
           flex shrink-0 items-center gap-2
           transition-all duration-300
@@ -54,7 +55,7 @@ export default function StaffNavbar() {
           >
             Foodland
           </span>
-        </a>
+        </Link>
 
         {/* DESKTOP SEARCH */}
         <div

@@ -1,6 +1,6 @@
 
 import { Outlet } from "react-router-dom";
-import StaffNavbar from "../components/layout/staff/StaffNavbar.jsx";
+import WaiterNavbar from "../components/layout/staff/WaiterNavbar.jsx";
 import WaiterBottomNav from "../components/layout/staff/WaiterBottomNav.jsx";
 
 export default function WaiterLayout() {
@@ -23,7 +23,7 @@ export default function WaiterLayout() {
         "
       >
         <div className="block lg:hidden">
-        <StaffNavbar />
+        <WaiterNavbar />
         </div>
 
         <main className="min-h-[calc(100vh-72px)]">
