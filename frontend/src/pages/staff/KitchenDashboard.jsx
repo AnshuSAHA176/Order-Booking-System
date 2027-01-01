@@ -3,6 +3,7 @@ import SSEConnectionStatus from "../../components/SSEConnectionStatus.jsx";
 import WaiterOrders from "./waiter//WaiterOrders.jsx";
 
 import useWaiterDashboardData from "../../hook/useWaiterDashboardData.js";
+import OrderCard from "../../components/OrderCard.jsx";
 
 import { ShoppingBag, ChefHat, Activity } from "lucide-react";
 
@@ -39,7 +40,7 @@ export default function WaiterDashboard() {
             <header className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-2">
                 <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                  kitchen Dashboard
+                  Kitchen Dashboard
                 </h1>
     
                 <p className="text-sm text-stone-500">
@@ -123,7 +124,7 @@ export default function WaiterDashboard() {
                 </div>
               </div>
     
-              <WaiterOrders />
+              <WaiterOrders role="kitchen"/>
             </section>
           </div>
         </main>
