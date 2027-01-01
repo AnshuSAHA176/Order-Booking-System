@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Clock3, ShoppingBag, Utensils } from "lucide-react";
+import { Clock3, Utensils } from "lucide-react";
+import emptyOrder from "../../../assets/empty_orders.png";
 
 import { useSSE } from "../../../context/SSEContext.jsx";
 
@@ -56,29 +57,19 @@ export default function WaiterOrders() {
 
   return (
     <section className="mt-6">
-      <div className="mb-5 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-stone-800">
-            Incoming Orders
-          </h2>
-          <p className="mt-1 text-sm text-stone-500">
-            Monitor customer orders in real time.
-          </p>
-        </div>
-      </div>
-
       {orders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-12 text-center">
-          <ShoppingBag
-            size={32}
-            className="mx-auto mb-3 text-stone-400"
+          <img
+            src={emptyOrder}
+            alt="No orders available"
+            className="
+              mx-auto
+              
+              md:h-60 md:w-100
+              lg:h-60 lg:w-100
+              object-contain
+            "
           />
-          <h3 className="font-semibold text-stone-700">
-            No orders yet
-          </h3>
-          <p className="mt-1 text-sm text-stone-500">
-            New customer orders will appear here.
-          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -90,9 +81,7 @@ export default function WaiterOrders() {
               {/* Order header */}
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-stone-400">
-                    ORDER ID
-                  </p>
+                  <p className="text-xs font-medium text-stone-400">ORDER ID</p>
                   <h3 className="mt-1 font-bold text-stone-800">
                     #{order.id.slice(0, 8).toUpperCase()}
                   </h3>
@@ -100,8 +89,7 @@ export default function WaiterOrders() {
 
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                    STATUS_STYLES[order.status] ||
-                    "bg-stone-100 text-stone-600"
+                    STATUS_STYLES[order.status] || "bg-stone-100 text-stone-600"
                   }`}
                 >
                   {order.status || "Unknown"}
@@ -118,13 +106,10 @@ export default function WaiterOrders() {
                 <span className="flex items-center gap-1.5">
                   <Clock3 size={15} />
                   {order.created_at
-                    ? new Date(order.created_at).toLocaleTimeString(
-                        "en-IN",
-                        {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        },
-                      )
+                    ? new Date(order.created_at).toLocaleTimeString("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
                     : "Time unavailable"}
                 </span>
               </div>
@@ -155,7 +140,7 @@ export default function WaiterOrders() {
                         </span>
 
                         <span className="shrink-0 text-stone-500 font-bold">
-                          ×  {item.quantity}
+                          × {item.quantity}
                         </span>
                       </div>
 

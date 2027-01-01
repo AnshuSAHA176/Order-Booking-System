@@ -17,7 +17,6 @@ import WaiterDashboard from "./pages/staff/waiter/WaiterDashboard.jsx";
 import KitchenDashboard from "./pages/staff/KitchenDashboard.jsx";
 import WaiterLayout from "./layouts/WaiterLayout.jsx";
 
-import KitchenLayout from "./layouts/KitchenLayout.jsx";
 import WaiterCalls from "./pages/staff/waiter/WaiterCalls.jsx";
 import WaiterMenu from "./pages/staff/waiter/WaiterMenu.jsx";
 
@@ -65,12 +64,12 @@ export default function App() {
             </Route>
 
             <Route element={<RoleProtectedRoute allowedRoles={["kitchen"]} />}>
-            <Route element={<KitchenLayout />}>
+            
               <Route 
                 path="/kitchen/dashboard" 
                 element={<KitchenDashboard />} 
               />
-            </Route>
+            
             </Route>
           </Route>
         </Routes>

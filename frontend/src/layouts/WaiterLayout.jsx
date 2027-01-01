@@ -22,8 +22,6 @@ export default function WaiterLayout() {
           md:peer-hover:ml-[250px]
         "
       >
-        
-        <WaiterNavbar />
 
         <main className="min-h-[calc(100vh-72px)]">
           <Outlet />
