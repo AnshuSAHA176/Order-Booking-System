@@ -23,6 +23,7 @@ func (r *OrderRepository) Create(
 	tableID string,
 	total_amount float64,
 	lat, lng float64,
+	name string,
 	items []model.OrderItem,
 ) (model.Order, error) {
 	tx, err := r.pool.Begin(ctx)
@@ -35,16 +36,17 @@ func (r *OrderRepository) Create(
 
 	orderQurey := `
 
-	INSERT INTO orders (table_id,total_amount,customer_lat,customer_lng)
-	VALUES ($1,$2,$3,$4)
+	INSERT INTO orders (table_id,total_amount,customer_lat,customer_lng,name)
+	VALUES ($1,$2,$3,$4,$5)
 	RETURNING *
 	
 	`
 
-	err = tx.QueryRow(ctx, orderQurey, tableID, total_amount, lat, lng).Scan(
+	err = tx.QueryRow(ctx, orderQurey, tableID, total_amount, lat, lng,name).Scan(
 		&order.ID,
 		&order.TableID,
 		&order.Status,
+		&order.Name,
 		&order.TotalAmount,
 		&order.CustomerLat,
 		&order.CustomerLng,
@@ -101,6 +103,7 @@ func (r *OrderRepository) List(ctx context.Context, status,date string) ([]model
 			o.total_amount,
 			o.created_at,
 			o.updated_at,
+			o.name,
         COALESCE(
             json_agg(
                 json_build_object(
@@ -161,6 +164,7 @@ func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status str
 		&order.TableID,
 		&order.Status,
 		&order.TotalAmount,
+		&order.Name,
 		&order.CustomerLat,
 		&order.CustomerLng,
 		&order.CreatedAt,
@@ -191,6 +195,7 @@ func (r *OrderRepository) UpdatedStatusIfCurrent(
 		&order.ID,
 		&order.TableID,
 		&order.Status,
+		&order.Name,
 		&order.TotalAmount,
 		&order.CustomerLat,
 		&order.CustomerLng,
@@ -208,6 +213,7 @@ func (r *OrderRepository) FindByID(ctx context.Context, orderID string) (model.O
 			o.table_id,
 			t.table_number,
 			o.status,
+			o.name,
 			o.total_amount,
 			o.created_at,
 			o.updated_at,
@@ -239,6 +245,7 @@ func (r *OrderRepository) FindByID(ctx context.Context, orderID string) (model.O
 		&order.TableID,
 		&order.TableNumber,
 		&order.Status,
+		&order.Name,
 		&order.TotalAmount,
 		&order.CreatedAt,
 		&order.UpdatedAt,
@@ -349,11 +356,12 @@ func (r *OrderRepository) UpdateOrderItem(
             ),
             updated_at = NOW()
         WHERE id = $1
-        RETURNING id, table_id, status, total_amount, customer_lat, customer_lng, created_at, updated_at
+        RETURNING id, table_id, status,name total_amount, customer_lat, customer_lng, created_at, updated_at
     `, orderID).Scan(
         &order.ID,
         &order.TableID,
         &order.Status,
+		&order.Name,
         &order.TotalAmount,
         &order.CustomerLat,
         &order.CustomerLng,

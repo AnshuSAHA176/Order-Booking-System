@@ -3,16 +3,16 @@ package model
 import "time"
 
 type Order struct {
-	ID          string  `json:"id" db:"id"`
-	TableID     string  `json:"table_id" db:"table_id"`
-	Status      string  `json:"status" db:"status"`
-	TotalAmount float64 `json:"total_amount" db:"total_amount"`
-
-	CustomerLat float64   `json:"customer_lat" db:"customer_lat"`
-	CustomerLng float64   `json:"customer_lng" db:"customer_lng"`
-	Items []OrderItem 	`json:"items,omitempty" db:"-"`
-	CreatedAt   time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
+	ID          string      `json:"id" db:"id"`
+	TableID     string      `json:"table_id" db:"table_id"`
+	Status      string      `json:"status" db:"status"`
+	TotalAmount float64     `json:"total_amount" db:"total_amount"`
+	Name        string      `json:"name" db:"name"`
+	CustomerLat float64     `json:"customer_lat" db:"customer_lat"`
+	CustomerLng float64     `json:"customer_lng" db:"customer_lng"`
+	Items       []OrderItem `json:"items,omitempty" db:"-"`
+	CreatedAt   time.Time   `json:"created_at" db:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at" db:"updated_at"`
 }
 
 type OrderItem struct {
@@ -22,7 +22,6 @@ type OrderItem struct {
 	Quantity   int     `json:"quantity" db:"quantity"`
 	UnitPrice  float64 `json:"unit_price" db:"unit_price"`
 }
-
 
 type OrderItemDetail struct {
 	ID         string  `json:"id"`
@@ -37,6 +36,7 @@ type OrderItemDetail struct {
 type OrderDetail struct {
 	ID          string            `json:"id" db:"id"`
 	TableID     string            `json:"table_id" db:"table_id"`
+	Name        string            `json:"name" db:"name"`
 	TableNumber string            `json:"table_number" db:"table_number"`
 	Status      string            `json:"status" db:"status"`
 	TotalAmount float64           `json:"total_amount" db:"total_amount"`

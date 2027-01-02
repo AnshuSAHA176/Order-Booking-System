@@ -15,6 +15,7 @@ type BillResponse struct {
 	OrderID        string     `json:"order_id"`
 	Table_Number   string     `json:"table_number"`
 	Status         string     `json:"status"`
+	Customer_name           string     `json:"name"`
 	ResturantName  string     `json:"restaurant_name,omitempty"`
 	GSTIN          string     `json:"gstin,omitempty"`
 	Items          []BillItem `json:"items"`

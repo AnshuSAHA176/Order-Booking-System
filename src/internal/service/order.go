@@ -105,7 +105,7 @@ func (svc *OrderService) Create(ctx context.Context, req dto.CreateOrderRequest)
 		})
 	}
 	totalAmount = math.Round(totalAmount*100) / 100
-	order, err := svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng, orderItems)
+	order, err := svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng,req.Name, orderItems)
 	if err != nil {
 		return model.Order{}, err
 	}
@@ -268,6 +268,7 @@ func (s *OrderService) GetBill(ctx context.Context, orderID string) (*dto.BillRe
 	return &dto.BillResponse{
 		OrderID:        detail.ID,
 		Table_Number:   detail.TableNumber,
+		Customer_name: detail.Name,
 		Status:         detail.Status,
 		ResturantName:  s.restaurantName,
 		GSTIN:          s.restaurantGSTIN,
