@@ -34,15 +34,14 @@ func (r *OrderRepository) Create(
 
 	var order model.Order
 
+	// 1. In Create:
 	orderQurey := `
+	INSERT INTO orders (table_id, total_amount, customer_lat, customer_lng, name)
+	VALUES ($1, $2, $3, $4, $5)
+	RETURNING id, table_id, status, name, total_amount, customer_lat, customer_lng, created_at, updated_at
+`
 
-	INSERT INTO orders (table_id,total_amount,customer_lat,customer_lng,name)
-	VALUES ($1,$2,$3,$4,$5)
-	RETURNING *
-	
-	`
-
-	err = tx.QueryRow(ctx, orderQurey, tableID, total_amount, lat, lng,name).Scan(
+	err = tx.QueryRow(ctx, orderQurey, tableID, total_amount, lat, lng, name).Scan(
 		&order.ID,
 		&order.TableID,
 		&order.Status,
@@ -93,7 +92,7 @@ func (r *OrderRepository) Create(
 	return order, nil
 }
 
-func (r *OrderRepository) List(ctx context.Context, status,date string) ([]model.OrderDetail, error) {
+func (r *OrderRepository) List(ctx context.Context, status, date string) ([]model.OrderDetail, error) {
 	query := `
     SELECT
         	o.id,
@@ -132,7 +131,7 @@ func (r *OrderRepository) List(ctx context.Context, status,date string) ([]model
     GROUP BY o.id, t.table_number
     ORDER BY o.created_at DESC
 `
-	rows, err := r.pool.Query(ctx, query, status,date)
+	rows, err := r.pool.Query(ctx, query, status, date)
 	if err != nil {
 		return nil, err
 	}
@@ -148,14 +147,13 @@ func (r *OrderRepository) List(ctx context.Context, status,date string) ([]model
 
 func (r *OrderRepository) UpdatedStatus(ctx context.Context, orderID, status string) (model.Order, error) {
 
+	// 2. In UpdatedStatus:
 	query := `
-
 	UPDATE orders
 	SET status = $1, updated_at = NOW()
-	WHERE id=$2
-	RETURNING *
-
-	`
+	WHERE id = $2
+	RETURNING id, table_id, status, total_amount, name, customer_lat, customer_lng, created_at, updated_at
+`
 	var order model.Order
 
 	err := r.pool.QueryRow(ctx, query, status, orderID).Scan(
@@ -180,14 +178,13 @@ func (r *OrderRepository) UpdatedStatusIfCurrent(
 	NewStatus string,
 ) (*model.Order, error) {
 
+	// 3. In UpdatedStatusIfCurrent:
 	query := `
-
 	UPDATE orders
 	SET status = $1, updated_at = NOW()
-	WHERE id=$2 AND status = $3
-	RETURNING *
-
-	`
+	WHERE id = $2 AND status = $3
+	RETURNING id, table_id, status, name, total_amount, customer_lat, customer_lng, created_at, updated_at
+`
 	var order model.Order
 
 	err := r.pool.QueryRow(ctx, query, NewStatus, orderID, currentStatus).Scan(
@@ -272,44 +269,44 @@ var (
 )
 
 func (r *OrderRepository) UpdateOrderItem(
-    ctx context.Context,
-    orderID string,
-    newItemQuantity map[string]int,
-    deleteItems []string,
+	ctx context.Context,
+	orderID string,
+	newItemQuantity map[string]int,
+	deleteItems []string,
 ) (model.Order, error) {
 
-    tx, err := r.pool.Begin(ctx)
-    if err != nil {
-        return model.Order{}, err
-    }
-    defer tx.Rollback(ctx)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.Order{}, err
+	}
+	defer tx.Rollback(ctx)
 
-    // 1. Lock the order and check its status.
-    var status string
+	// 1. Lock the order and check its status.
+	var status string
 
-    err = tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
         SELECT status
         FROM orders
         WHERE id = $1
         FOR UPDATE
     `, orderID).Scan(&status)
 
-    if err != nil {
-        return model.Order{}, err
-    }
+	if err != nil {
+		return model.Order{}, err
+	}
 
-    if status != "pending" {
-        return model.Order{}, ErrOrderNotPending
-    }
+	if status != "pending" {
+		return model.Order{}, ErrOrderNotPending
+	}
 
-    // 2. Update item quantities.
-    if len(newItemQuantity) > 0 {
-        data, err := json.Marshal(newItemQuantity)
-        if err != nil {
-            return model.Order{}, err
-        }
+	// 2. Update item quantities.
+	if len(newItemQuantity) > 0 {
+		data, err := json.Marshal(newItemQuantity)
+		if err != nil {
+			return model.Order{}, err
+		}
 
-        tag, err := tx.Exec(ctx, `
+		tag, err := tx.Exec(ctx, `
             UPDATE order_items AS oi
             SET quantity = v.quantity::int
             FROM jsonb_each_text($1::jsonb) AS v(id, quantity)
@@ -317,36 +314,36 @@ func (r *OrderRepository) UpdateOrderItem(
               AND oi.order_id = $2
         `, data, orderID)
 
-        if err != nil {
-            return model.Order{}, err
-        }
+		if err != nil {
+			return model.Order{}, err
+		}
 
-        if int(tag.RowsAffected()) != len(newItemQuantity) {
-            return model.Order{}, ErrOrderItemNotFound
-        }
-    }
+		if int(tag.RowsAffected()) != len(newItemQuantity) {
+			return model.Order{}, ErrOrderItemNotFound
+		}
+	}
 
-    // 3. Delete selected items.
-    if len(deleteItems) > 0 {
-        tag, err := tx.Exec(ctx, `
+	// 3. Delete selected items.
+	if len(deleteItems) > 0 {
+		tag, err := tx.Exec(ctx, `
             DELETE FROM order_items
             WHERE order_id = $1
               AND id = ANY($2::uuid[])
         `, orderID, deleteItems)
 
-        if err != nil {
-            return model.Order{}, err
-        }
+		if err != nil {
+			return model.Order{}, err
+		}
 
-        if int(tag.RowsAffected()) != len(deleteItems) {
-            return model.Order{}, ErrOrderItemNotFound
-        }
-    }
+		if int(tag.RowsAffected()) != len(deleteItems) {
+			return model.Order{}, ErrOrderItemNotFound
+		}
+	}
 
-    // 4. Recalculate the order total.
-    var order model.Order
+	// 4. Recalculate the order total.
+	var order model.Order
 
-    err = tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
         UPDATE orders
         SET
             total_amount = (
@@ -356,27 +353,27 @@ func (r *OrderRepository) UpdateOrderItem(
             ),
             updated_at = NOW()
         WHERE id = $1
-        RETURNING id, table_id, status,name total_amount, customer_lat, customer_lng, created_at, updated_at
+        RETURNING id, table_id, status,name, total_amount, customer_lat, customer_lng, created_at, updated_at
     `, orderID).Scan(
-        &order.ID,
-        &order.TableID,
-        &order.Status,
+		&order.ID,
+		&order.TableID,
+		&order.Status,
 		&order.Name,
-        &order.TotalAmount,
-        &order.CustomerLat,
-        &order.CustomerLng,
-        &order.CreatedAt,
-        &order.UpdatedAt,
-    )
+		&order.TotalAmount,
+		&order.CustomerLat,
+		&order.CustomerLng,
+		&order.CreatedAt,
+		&order.UpdatedAt,
+	)
 
-    if err != nil {
-        return model.Order{}, err
-    }
+	if err != nil {
+		return model.Order{}, err
+	}
 
-    // 5. Commit transaction.
-    if err := tx.Commit(ctx); err != nil {
-        return model.Order{}, err
-    }
+	// 5. Commit transaction.
+	if err := tx.Commit(ctx); err != nil {
+		return model.Order{}, err
+	}
 
-    return order, nil
+	return order, nil
 }
