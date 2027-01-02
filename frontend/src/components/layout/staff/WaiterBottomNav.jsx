@@ -1,5 +1,12 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Home, BellRing, Utensils, LogOut } from "lucide-react";
+import {
+  Home,
+  BellRing,
+  Utensils,
+  LogOut,
+  ClipboardCheck,
+  Ban,
+} from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import logo from "../../../assets/logo.png";
 
@@ -18,6 +25,16 @@ const NAV_ITEMS = [
     label: "Menu",
     path: "/waiter/menu",
     icon: Utensils,
+  },
+  {
+    label: "Ready Orders",
+    path: "/waiter/ready-preparing",
+    icon: ClipboardCheck,
+  },
+  {
+    label: "Cancelled",
+    path: "/waiter/cancelled-orders",
+    icon: Ban,
   },
 ];
 

@@ -9,52 +9,31 @@ const ORDER_EVENTS = [
 ];
 
 export default function useWaiterDashboardData() {
-  const { events } = useSSE();
+  const { events, orders } = useSSE();
 
   // Reconstruct the latest order state from SSE events.
-  const orders = useMemo(() => {
-    const orderMap = new Map();
-
-    const sortedEvents = events
-      .filter((event) => ORDER_EVENTS.includes(event.type))
-      .slice()
-      .reverse();
-
-    for (const event of sortedEvents) {
-      const order = event.data;
-
-      if (!order?.id) continue;
-
-      if (event.type === "order.deleted") {
-        orderMap.delete(order.id);
-        continue;
-      }
-
-      const previousOrder = orderMap.get(order.id);
-
-      orderMap.set(order.id, {
-        ...previousOrder,
-        ...order,
-        id: order.id,
-      });
-    }
-
-    return Array.from(orderMap.values()).sort(
+  const todaysOrders = useMemo(() => {
+    return [...orders].sort(
       (a, b) =>
         new Date(b.created_at) - new Date(a.created_at),
     );
-  }, [events]);
+  }, [orders]);
 
   // Orders grouped by their current status.
   const newOrders = useMemo(
-    () => orders.filter((order) => order.status === "pending"),
-    [orders],
-  );
+  () => todaysOrders.filter((order) => order.status === "pending"),
+  [todaysOrders],
+);
 
-  const preparingOrders = useMemo(
-    () => orders.filter((order) => order.status === "preparing"),
-    [orders],
-  );
+const preparingOrders = useMemo(
+  () => todaysOrders.filter((order) => order.status === "preparing"),
+  [todaysOrders],
+);
+
+const CancelOrders = useMemo(
+  () => todaysOrders.filter((order) => order.status === "cancelled"),
+  [todaysOrders],
+)
 
   // All waiter.called events received in this SSE session.
   const waiterCalls = useMemo(
@@ -63,9 +42,10 @@ export default function useWaiterDashboardData() {
   );
 
   return {
-    orders,
+    orders: todaysOrders,
     newOrders,
     preparingOrders,
+    CancelOrders,
     waiterCalls,
   };
 }

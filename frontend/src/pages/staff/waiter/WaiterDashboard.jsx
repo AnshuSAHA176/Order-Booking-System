@@ -1,4 +1,9 @@
-import { ShoppingBag, ChefHat, BellRing, Activity } from "lucide-react";
+import {
+  ShoppingBag,
+  ChefHat,
+  BellRing,
+  Activity,
+} from "lucide-react";
 
 import { Link } from "react-router-dom";
 
@@ -17,6 +22,7 @@ const statsConfig = [
     title: "Preparing",
     icon: ChefHat,
     key: "preparingOrders",
+    to: "/waiter/ready-preparing",
   },
   {
     title: "Waiter Calls",
@@ -79,6 +85,7 @@ export default function WaiterDashboard() {
 
             return (
               <CardWrapper
+                key={stat.key}
                 {...(stat.to ? { to: stat.to } : {})}
                 className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
@@ -130,7 +137,7 @@ export default function WaiterDashboard() {
 
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-stone-900">
-                  Incoming Orders
+                  New Orders
                 </h2>
 
                 <p className="mt-1 text-xs text-stone-500 sm:text-sm">
@@ -140,7 +147,7 @@ export default function WaiterDashboard() {
             </div>
           </div>
 
-          <WaiterOrders role="waiter" />
+          <WaiterOrders role="waiter" orders={newOrders} />
         </section>
       </div>
     </main>
