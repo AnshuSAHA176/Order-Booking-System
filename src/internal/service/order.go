@@ -139,8 +139,8 @@ func haversineMeters(lat1, lng1, lat2, lng2 float64) float64 {
 	return earthRadiusMeters * c
 }
 
-func (s *OrderService) List(ctx context.Context, status string) ([]model.OrderDetail, error) {
-	return s.orderRepo.List(ctx, strings.TrimSpace(status))
+func (s *OrderService) List(ctx context.Context, status,date string) ([]model.OrderDetail, error) {
+	return s.orderRepo.List(ctx, strings.TrimSpace(status),date)
 }
 
 func (s *OrderService) FindByID(ctx context.Context, orderID string) (model.OrderDetail, error) {

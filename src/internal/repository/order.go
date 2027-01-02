@@ -91,7 +91,7 @@ func (r *OrderRepository) Create(
 	return order, nil
 }
 
-func (r *OrderRepository) List(ctx context.Context, status string) ([]model.OrderDetail, error) {
+func (r *OrderRepository) List(ctx context.Context, status,date string) ([]model.OrderDetail, error) {
 	query := `
     SELECT
         	o.id,
@@ -119,11 +119,17 @@ func (r *OrderRepository) List(ctx context.Context, status string) ([]model.Orde
     JOIN tables t ON t.id = o.table_id
     LEFT JOIN order_items oi ON oi.order_id = o.id
     LEFT JOIN menu m ON m.id = oi.menu_item_id
-    WHERE ($1 = '' OR o.status = $1)
+    WHERE ($1 = '' OR o.status = $1) AND
+	(
+		$2 = '' OR (
+		o.created_at >= (NULLIF($2,'')::date)::timestamp AT TIME ZONE 'Asia/Kolkata' 
+		AND created_at < (NULLIF($2,'')::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Kolkata'
+		)
+	)
     GROUP BY o.id, t.table_number
     ORDER BY o.created_at DESC
 `
-	rows, err := r.pool.Query(ctx, query, status)
+	rows, err := r.pool.Query(ctx, query, status,date)
 	if err != nil {
 		return nil, err
 	}

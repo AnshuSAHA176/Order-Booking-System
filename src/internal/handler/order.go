@@ -38,13 +38,22 @@ func (h *OrderHandler) Create(c *gin.Context) {
 
 func (h *OrderHandler) List(c *gin.Context) {
 	status := c.Query("status")
-	orders, err := h.svc.List(c.Request.Context(), status)
+	date := c.Query("date")
+
+	if date != "" {
+		if _, err := time.Parse("2006-01-02", date); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid date format, use YYYY-MM-DD"})
+			return
+		}
+	}
+
+	orders, err := h.svc.List(c.Request.Context(), status, date)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders" + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load orders: " + err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, orders)
 
+	c.JSON(http.StatusOK, orders)
 }
 
 func (h *OrderHandler) UpdateStatus(c *gin.Context) {
