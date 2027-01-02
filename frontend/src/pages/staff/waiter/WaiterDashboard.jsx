@@ -1,4 +1,11 @@
-import { ShoppingBag, ChefHat, BellRing, Activity } from "lucide-react";
+import {
+  ShoppingBag,
+  ChefHat,
+  BellRing,
+  Activity,
+} from "lucide-react";
+
+import { Link } from "react-router-dom";
 
 import SSEConnectionStatus from "../../../components/SSEConnectionStatus.jsx";
 import WaiterOrders from "./WaiterOrders.jsx";
@@ -15,11 +22,13 @@ const statsConfig = [
     title: "Preparing",
     icon: ChefHat,
     key: "preparingOrders",
+    to: "/waiter/ready-preparing",
   },
   {
     title: "Waiter Calls",
     icon: BellRing,
     key: "waiterCalls",
+    to: "/waiter/calls",
   },
 ];
 
@@ -71,39 +80,49 @@ export default function WaiterDashboard() {
           {statsConfig.map((stat) => {
             const Icon = stat.icon;
 
+            //If stat.to exists, use React Router's Link  Otherwise, use a normal HTML div.
+            const CardWrapper = stat.to ? Link : "div"; //cradwwrapper is tag like if it become link tag or div
+
             return (
-              <article
+              <CardWrapper
                 key={stat.key}
-                className="
-          group relative min-w-0 overflow-hidden
-          rounded-2xl border border-white/90
-          bg-gradient-to-br from-white/90 to-orange-50/70
-          p-3 shadow-[0_4px_20px_rgba(120,53,15,0.04)]
-          backdrop-blur-xl transition-all duration-300
-          hover:-translate-y-0.5 hover:shadow-md
-          sm:p-4
-        "
+                {...(stat.to ? { to: stat.to } : {})}
+                className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
-                {/* Decorative Layer */}
-                <div className="pointer-events-none absolute -bottom-8 -right-8 h-20 w-20 rounded-full bg-orange-200/20 blur-xl" />
+                <article
+                  key={stat.key}
+                  className={`
+                    group relative min-w-0 overflow-hidden
+                    rounded-2xl border border-white/90
+                    bg-gradient-to-br from-white/90 to-orange-50/70
+                    p-3 shadow-[0_4px_20px_rgba(120,53,15,0.04)]
+                    backdrop-blur-xl transition-all duration-300
+                    hover:-translate-y-0.5 hover:shadow-md
+                    sm:p-4
+                    ${stat.to ? "cursor-pointer" : ""}
+                  `}
+                >
+                  {/* Decorative Layer */}
+                  <div className="pointer-events-none absolute -bottom-8 -right-8 h-20 w-20 rounded-full bg-orange-200/20 blur-xl" />
 
-                <div className="relative">
-                  {/* Icon */}
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 bg-orange-100/70 text-[#EA580C] sm:h-10 sm:w-10">
-                    <Icon size={19} strokeWidth={2} />
+                  <div className="relative">
+                    {/* Icon */}
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 bg-orange-100/70 text-[#EA580C] sm:h-10 sm:w-10">
+                      <Icon size={19} strokeWidth={2} />
+                    </div>
+
+                    {/* Count */}
+                    <h2 className="mt-3 text-2xl font-bold leading-none tracking-tight text-stone-900">
+                      {counts[stat.key]}
+                    </h2>
+
+                    {/* Label */}
+                    <p className="mt-2 truncate text-xs font-medium text-stone-500 sm:text-sm">
+                      {stat.title}
+                    </p>
                   </div>
-
-                  {/* Count */}
-                  <h2 className="mt-3 text-2xl font-bold leading-none tracking-tight text-stone-900">
-                    {counts[stat.key]}
-                  </h2>
-
-                  {/* Label */}
-                  <p className="mt-2 truncate text-xs font-medium text-stone-500 sm:text-sm">
-                    {stat.title}
-                  </p>
-                </div>
-              </article>
+                </article>
+              </CardWrapper>
             );
           })}
         </section>
@@ -118,7 +137,7 @@ export default function WaiterDashboard() {
 
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-stone-900">
-                  Incoming Orders
+                  New Orders
                 </h2>
 
                 <p className="mt-1 text-xs text-stone-500 sm:text-sm">
@@ -128,7 +147,7 @@ export default function WaiterDashboard() {
             </div>
           </div>
 
-          <WaiterOrders />
+          <WaiterOrders role="waiter" orders={newOrders} />
         </section>
       </div>
     </main>

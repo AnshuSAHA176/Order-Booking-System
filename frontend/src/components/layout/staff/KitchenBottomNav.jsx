@@ -1,10 +1,32 @@
-
 import { NavLink, useNavigate } from "react-router-dom";
-import { Home, LogOut } from "lucide-react";
+import {
+  Home,
+  LogOut,
+  ClipboardCheck,
+  Ban,
+} from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import logo from "../../../assets/logo.png";
 
-export default function KitchenBottomNav() {
+const NAV_ITEMS = [
+  {
+    label: "Dashboard",
+    path: "/kitchen/dashboard",
+    icon: Home,
+  },
+  {
+    label: "Ready Orders",
+    path: "/waiter/ready-preparing",
+    icon: ClipboardCheck,
+  },
+  {
+    label: "Cancelled",
+    path: "/waiter/cancelled-orders",
+    icon: Ban,
+  },
+];
+
+export default function WaiterBottomNav() {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -16,20 +38,36 @@ export default function KitchenBottomNav() {
   return (
     <nav
       className="
-        group fixed left-0 top-0 z-50 hidden
-        h-screen w-[76px] overflow-hidden
-        border-r border-stone-200 bg-white
-        px-2 py-6
-        transition-[width] duration-300 ease-in-out
-        hover:w-[220px]
-        hover:shadow-xl
-        md:block
+        group fixed bottom-0 left-0 z-50 w-full
+        border-t border-stone-200 bg-white
+        px-3 py-2
+
+        md:bottom-0 md:top-0
+        md:h-screen md:w-[76px]
+        md:overflow-hidden
+        md:border-r md:border-t-0
+        md:px-3 md:py-6
+        md:transition-[width] md:duration-300
+        md:ease-in-out
+        md:hover:w-[220px]
+        md:hover:shadow-xl
       "
     >
-      <div className="flex h-full flex-col items-stretch gap-6">
-
+      <div
+        className="
+          flex items-center justify-around
+          md:h-full md:flex-col md:items-stretch
+          md:justify-start md:gap-5
+        "
+      >
         {/* Brand Logo */}
-        <div className="flex h-12 items-center gap-3 overflow-hidden px-2">
+        <div
+          className="
+            hidden h-12 items-center gap-3
+            overflow-hidden px-2
+            md:flex
+          "
+        >
           <img
             src={logo}
             alt="Foodland logo"
@@ -38,58 +76,72 @@ export default function KitchenBottomNav() {
 
           <span
             className="
-              whitespace-nowrap text-xl font-bold tracking-tight
-              bg-gradient-to-r from-[#FB923C] via-[#F97316] to-[#C2410C]
-              bg-clip-text text-transparent
-              opacity-0 transition-opacity duration-200
-              group-hover:opacity-100
+                whitespace-nowrap text-xl font-bold
+                tracking-tight
+                bg-gradient-to-r from-[#FB923C] via-[#F97316] to-[#C2410C]
+                bg-clip-text text-transparent
+                opacity-0 transition-opacity duration-200
+                group-hover:opacity-100
             "
           >
             Foodland
           </span>
         </div>
 
-        {/* Dashboard */}
-        <NavLink
-          to="/kitchen/dashboard"
-          end
-          title="Dashboard"
-          aria-label="Dashboard"
-          className={({ isActive }) => `
-            flex h-12 w-full items-center justify-center
-            rounded-xl px-0
-            transition-colors duration-200
-
-            group-hover:justify-start
-            group-hover:gap-4
-            group-hover:px-3
-
-            ${
-              isActive
-                ? "text-orange-600 group-hover:bg-orange-50"
-                : "text-stone-500 hover:bg-stone-50 hover:text-stone-900"
-            }
-          `}
+        {/* Navigation Items */}
+        <div
+          className="
+             flex flex-1 items-center justify-around
+    md:flex-col md:items-stretch md:justify-start
+    md:gap-6
+          "
         >
-          {({ isActive }) => (
-            <>
-              <Home
-                size={23}
-                strokeWidth={isActive ? 2.5 : 2}
-                className="shrink-0"
-              />
+          {NAV_ITEMS.map(({ label, path, icon: Icon }) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={path === "/waiter/dashboard"}
+              title={label}
+              aria-label={label}
+              className={({ isActive }) => `
+                flex flex-1 items-center justify-center
+                rounded-xl py-3
+                transition-colors duration-200
 
-              <span
-                className="
-                  hidden whitespace-nowrap text-sm font-medium
-                  group-hover:inline
-                "
-              >
-                Dashboard
-              </span>
-            </>
-          )}
-        </NavLink>
+                md:flex-none md:justify-start
+                md:gap-4 md:px-3 md:py-3
+
+                ${
+                  isActive
+                    ? "text-orange-600"
+                    : "text-stone-500 hover:text-stone-900 md:hover:bg-stone-50"
+                }
+              `}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    size={23}
+                    strokeWidth={isActive ? 2 : 1.3}
+                    className="shrink-0"
+                  />
+
+                  <span
+                    className="
+                      hidden whitespace-nowrap
+                      text-sm font-medium
+                      md:block md:opacity-0
+                      md:transition-opacity md:duration-200
+                      md:group-hover:opacity-100
+                    "
+                  >
+                    {label}
+                  </span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
 
         {/* Logout */}
         <button
@@ -98,23 +150,27 @@ export default function KitchenBottomNav() {
           title="Logout"
           aria-label="Logout"
           className="
-            mt-auto flex h-12 w-full items-center justify-center
-            rounded-xl px-0 text-stone-500
-            transition-colors duration-200
-            hover:bg-red-50 hover:text-red-600
+            hidden items-center justify-center
+            rounded-xl py-3 text-stone-500
+            transition-colors hover:bg-red-50
+            hover:text-red-600
 
-            group-hover:justify-start
-            group-hover:gap-4
-            group-hover:px-3
+            md:flex md:justify-start md:gap-4
+            md:px-3 md:py-3.5
           "
         >
           <LogOut size={23} className="shrink-0" />
 
-          <span className="hidden whitespace-nowrap text-sm font-medium group-hover:inline">
+          <span
+            className="
+              whitespace-nowrap text-sm font-medium
+              opacity-0 transition-opacity duration-200
+              group-hover:opacity-100
+            "
+          >
             Logout
           </span>
         </button>
-
       </div>
     </nav>
   );

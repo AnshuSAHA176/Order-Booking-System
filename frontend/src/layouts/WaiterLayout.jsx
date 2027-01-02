@@ -1,6 +1,5 @@
 
 import { Outlet } from "react-router-dom";
-import WaiterNavbar from "../components/layout/staff/WaiterNavbar.jsx";
 import WaiterBottomNav from "../components/layout/staff/WaiterBottomNav.jsx";
 
 export default function WaiterLayout() {

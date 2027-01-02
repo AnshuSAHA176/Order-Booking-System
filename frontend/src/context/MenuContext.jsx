@@ -8,8 +8,6 @@ import {
 } from "react";
 
 import axios from "axios";
-//for development
-import menuResponse from "../data/menu";
 
 export const menuDataContext = createContext(null);
 
@@ -27,12 +25,6 @@ export default function MenuContext({ children }) {
 
   // API call and store the data in global context.
   const loadMenu = useCallback(async () => {
-    // setMenuData(menuResponse.data);
-
-    // return;
-
-    
-    //production code
 
     // 1. Return cached data if already loaded.
     if (menuDataRef.current !== null) {

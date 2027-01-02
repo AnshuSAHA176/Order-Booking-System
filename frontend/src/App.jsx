@@ -19,6 +19,10 @@ import WaiterLayout from "./layouts/WaiterLayout.jsx";
 
 import WaiterCalls from "./pages/staff/waiter/WaiterCalls.jsx";
 import WaiterMenu from "./pages/staff/waiter/WaiterMenu.jsx";
+import PreparingOrders from "./pages/staff/PreparingOrders.jsx";
+import CancelOrders from "./pages/staff/waiter/CancelOrder.jsx";
+import KitchenLayout from "./layouts/KitchenLayout.jsx";
+import RoleBaseLayout from "./layouts/RoleBaseLayout.jsx";
 
 export default function App() {
   return (
@@ -60,17 +64,34 @@ export default function App() {
                   path="/waiter/menu"
                   element={<WaiterMenu/>} 
                 />
+
               </Route>
+
             </Route>
 
             <Route element={<RoleProtectedRoute allowedRoles={["kitchen"]} />}>
-            
-              <Route 
-                path="/kitchen/dashboard" 
-                element={<KitchenDashboard />} 
-              />
-            
+              <Route element={<KitchenLayout />}>
+                <Route 
+                  path="/kitchen/dashboard" 
+                  element={<KitchenDashboard />} 
+                />
+              </Route> 
             </Route>
+
+            <Route element={<RoleProtectedRoute allowedRoles={["admin", "waiter", "kitchen"]} />}>
+              <Route element={<RoleBaseLayout />}> 
+                <Route 
+                  path="/waiter/ready-preparing"
+                  element={<PreparingOrders />}
+                />
+
+                <Route 
+                    path="/waiter/cancelled-orders"
+                    element={<CancelOrders/>} 
+                  />
+              </Route>
+            </Route>
+
           </Route>
         </Routes>
       </PageTransition>

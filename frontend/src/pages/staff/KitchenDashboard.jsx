@@ -6,6 +6,8 @@ import useWaiterDashboardData from "../../hook/useWaiterDashboardData.js";
 
 import { ShoppingBag, ChefHat, Activity } from "lucide-react";
 
+import { Link } from "react-router-dom";
+
 const statsConfig = [
   {
     title: "New Orders",
@@ -16,6 +18,7 @@ const statsConfig = [
     title: "Preparing",
     icon: ChefHat,
     key: "preparingOrders",
+    to: "/waiter/ready-preparing",
   },
 ];
 
@@ -39,7 +42,7 @@ export default function WaiterDashboard() {
             <header className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-2">
                 <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                  kitchen Dashboard
+                  Kitchen Dashboard
                 </h1>
     
                 <p className="text-sm text-stone-500">
@@ -65,8 +68,17 @@ export default function WaiterDashboard() {
             >
               {statsConfig.map((stat) => {
                 const Icon = stat.icon;
+
+                //If stat.to exists, use React Router's Link  Otherwise, use a normal HTML div.
+            const CardWrapper = stat.to ? Link : "div"; //cradwwrapper is tag like if it become link tag or div
+
     
                 return (
+                  <CardWrapper
+                key={stat.key}
+                {...(stat.to ? { to: stat.to } : {})}
+                className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
                   <article
                     key={stat.key}
                     className="
@@ -99,6 +111,7 @@ export default function WaiterDashboard() {
                       </p>
                     </div>
                   </article>
+                  </CardWrapper>
                 );
               })}
             </section>
@@ -113,7 +126,7 @@ export default function WaiterDashboard() {
     
                   <div>
                     <h2 className="text-lg font-bold tracking-tight text-stone-900">
-                      Incoming Orders
+                      New Orders
                     </h2>
     
                     <p className="mt-1 text-xs text-stone-500 sm:text-sm">
@@ -123,7 +136,7 @@ export default function WaiterDashboard() {
                 </div>
               </div>
     
-              <WaiterOrders />
+              <WaiterOrders role="kitchen" orders={newOrders}/>
             </section>
           </div>
         </main>
