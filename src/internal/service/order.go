@@ -7,12 +7,13 @@ import (
 	"math"
 	"strings"
 	"time"
+	
 
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/dto"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/model"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/repository"
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
-	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -105,7 +106,7 @@ func (svc *OrderService) Create(ctx context.Context, req dto.CreateOrderRequest)
 		})
 	}
 	totalAmount = math.Round(totalAmount*100) / 100
-	order, err := svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng,req.Name, orderItems)
+	order, err := svc.orderRepo.Create(ctx, table.ID, totalAmount, req.Lat, req.Lng, req.Name, orderItems)
 	if err != nil {
 		return model.Order{}, err
 	}
@@ -139,8 +140,8 @@ func haversineMeters(lat1, lng1, lat2, lng2 float64) float64 {
 	return earthRadiusMeters * c
 }
 
-func (s *OrderService) List(ctx context.Context, status,date string) ([]model.OrderDetail, error) {
-	return s.orderRepo.List(ctx, strings.TrimSpace(status),date)
+func (s *OrderService) List(ctx context.Context, status, date string) ([]model.OrderDetail, error) {
+	return s.orderRepo.List(ctx, strings.TrimSpace(status), date)
 }
 
 func (s *OrderService) FindByID(ctx context.Context, orderID string) (model.OrderDetail, error) {
@@ -202,24 +203,28 @@ func (s *OrderService) UpdateStatus(
 	return order, nil // use &order if UpdatedStatusIfCurrent returns (model.Order, error)
 }
 
-func (s *OrderService) CallWaiter(ctx context.Context, req dto.CallWaiterRequest) error {
+func (s *OrderService) CallWaiter(ctx context.Context, req dto.CallWaiterRequest) (map[string]any, error) {
+
 	table, err := s.tableRepo.FindByQrToken(ctx, strings.TrimSpace(req.QRToken))
 	if err != nil || !table.IsActive {
-		return errors.New("invalid or inactive table")
+		return nil, errors.New("invalid or inactive table")
 	}
 	if haversineMeters(req.Lat, req.Lng, s.resturantLat, s.resturantLng) > s.geofeanceRediusMeters {
-		return errors.New("you must be inside the restaurant to call a waiter")
+		return nil, errors.New("you must be inside the restaurant to call a waiter")
+	}
+	callID := uuid.NewString()
+	payload := map[string]any{
+		"id":           callID,
+		"table_id":     table.ID,
+		"table_number": table.TableNumber,
+		"note":         req.Note,
+		"called_at":    time.Now().UTC(),
 	}
 	if s.broker != nil {
 		s.broker.Publish("waiter.called",
-			gin.H{
-				"table_id":     table.ID,
-				"table_number": table.TableNumber,
-				"note":         req.Note,
-				"called_at":    time.Now(),
-			})
+			payload)
 	}
-	return nil
+	return payload, nil
 }
 
 func (s *OrderService) Delete(ctx context.Context, id string) error {
@@ -268,7 +273,7 @@ func (s *OrderService) GetBill(ctx context.Context, orderID string) (*dto.BillRe
 	return &dto.BillResponse{
 		OrderID:        detail.ID,
 		Table_Number:   detail.TableNumber,
-		Customer_name: detail.Name,
+		Customer_name:  detail.Name,
 		Status:         detail.Status,
 		ResturantName:  s.restaurantName,
 		GSTIN:          s.restaurantGSTIN,

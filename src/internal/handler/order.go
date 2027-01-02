@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,15 +12,17 @@ import (
 	"github.com/AnshuSAHA176/movie-order-system/src/internal/sse"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
 )
 
 type OrderHandler struct {
 	svc    *service.OrderService
 	broker *sse.Broker
+	rdb    *redis.Client
 }
 
-func NewOrderHandler(svc *service.OrderService, broker *sse.Broker) *OrderHandler {
-	return &OrderHandler{svc: svc, broker: broker}
+func NewOrderHandler(svc *service.OrderService, broker *sse.Broker, rdb *redis.Client) *OrderHandler {
+	return &OrderHandler{svc: svc, broker: broker, rdb: rdb}
 }
 
 func (h *OrderHandler) Create(c *gin.Context) {
@@ -133,17 +136,82 @@ func (h *OrderHandler) Stream(c *gin.Context) {
 	}
 }
 
+const (
+	callWaiterKey = "waiter:calls"
+	callWaiterTTL = 4 * time.Hour
+)
+
+// WAITERS CALLS
+
 func (h *OrderHandler) CallWaiter(c *gin.Context) {
 	var req dto.CallWaiterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.svc.CallWaiter(c.Request.Context(), req); err != nil {
+	payload, err := h.svc.CallWaiter(c.Request.Context(), req)
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to encode waiter call"})
+		return
+	}
+	callID := payload["id"].(string)
+	ctx := c.Request.Context()
+	if err := h.rdb.HSet(ctx, callWaiterKey, callID, data).Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save waiter call"})
+		return
+	}
+	h.rdb.Expire(ctx, callWaiterKey, callWaiterTTL)
 	c.JSON(http.StatusOK, gin.H{"message": "waiter called"})
+}
+
+func (h *OrderHandler) ListWaiterCalls(c *gin.Context) {
+	rawMap, err := h.rdb.HGetAll(c.Request.Context(), callWaiterKey).Result()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load waiter calls"})
+		return
+	}
+	calls := make([]map[string]any, 0, len(rawMap))
+	for _, raw := range rawMap {
+		var item map[string]any
+		if err := json.Unmarshal([]byte(raw), &item); err == nil {
+			calls = append(calls, item)
+		}
+	}
+	c.JSON(http.StatusOK, calls)
+}
+
+func (h *OrderHandler) AcceptaiterCall(c *gin.Context) {
+	callID := c.Param("id")
+	waiterID := c.GetString("user_id")
+	deleted, err := h.rdb.HDel(c.Request.Context(), callWaiterKey, callID).Result()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to accept call"})
+		return
+	}
+
+	if deleted == 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "call already accepted or expired"})
+		return
+	}
+	if h.broker != nil {
+		h.broker.Publish("waiter.call.accepted", map[string]any{
+			"id":          callID,
+			"accepted_by": waiterID,
+			"accepted_at": time.Now().UTC(),
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "call accepted",
+		"id":      callID,
+	})
+
 }
 
 func (h *OrderHandler) Delete(c *gin.Context) {

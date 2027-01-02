@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	menuCacheKey	= "menu:all"
-	menuCacheTTL 	= 10 *time.Minute
+	menuCacheKey = "menu:all"
+	menuCacheTTL = 10 * time.Minute
 )
 
 type MenuHandler struct {
@@ -41,20 +41,20 @@ func (h MenuHandler) Create(c *gin.Context) {
 		return
 
 	}
-	if h.rdb != nil{
-		_ = h.rdb.Del(c.Request.Context(),menuCacheKey)
+	if h.rdb != nil {
+		_ = h.rdb.Del(c.Request.Context(), menuCacheKey)
 	}
 	c.JSON(http.StatusCreated, item)
 
 }
 
 func (h *MenuHandler) List(c *gin.Context) {
-	ctx:= c.Request.Context()
-	c.Header("Cache-Control","public, max-age=60")
-	if h.rdb != nil && c.Request.URL.RawQuery == ""{
-		if cached,err:= h.rdb.Get(ctx,menuCacheKey).Bytes(); err == nil{
-			c.Header("X-Cache","HIT")
-			c.Data(http.StatusOK,"application/json; charset=utf-8",cached)
+	ctx := c.Request.Context()
+	c.Header("Cache-Control", "public, max-age=60")
+	if h.rdb != nil && c.Request.URL.RawQuery == "" {
+		if cached, err := h.rdb.Get(ctx, menuCacheKey).Bytes(); err == nil {
+			c.Header("X-Cache", "HIT")
+			c.Data(http.StatusOK, "application/json; charset=utf-8", cached)
 			return
 		}
 	}
@@ -63,14 +63,14 @@ func (h *MenuHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	payload,err := json.Marshal(items)
-	if err!=nil{
+	payload, err := json.Marshal(items)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to encode menu"})
 		return
 	}
-	if h.rdb != nil && c.Request.URL.RawQuery == ""{
-		_ = h.rdb.Set(ctx,menuCacheKey,payload,menuCacheTTL).Err()
-		c.Header("X-Cache","MISS")
+	if h.rdb != nil && c.Request.URL.RawQuery == "" {
+		_ = h.rdb.Set(ctx, menuCacheKey, payload, menuCacheTTL).Err()
+		c.Header("X-Cache", "MISS")
 	}
 
 	c.Data(http.StatusOK, "application/json; charset=utf-8", payload)
@@ -88,8 +88,8 @@ func (h *MenuHandler) Update(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "menu item not found"})
 		return
 	}
-	if h.rdb != nil{
-		_ = h.rdb.Del(c.Request.Context(),menuCacheKey).Err()
+	if h.rdb != nil {
+		_ = h.rdb.Del(c.Request.Context(), menuCacheKey).Err()
 	}
 	c.JSON(http.StatusOK, item)
 }

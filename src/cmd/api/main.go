@@ -69,7 +69,7 @@ func main() {
 		cfg.RestaurantName,
 		cfg.RestaurantGSTIN,
 	)
-	orderHandler := handler.NewOrderHandler(orderSvc, broker)
+	orderHandler := handler.NewOrderHandler(orderSvc, broker,rdb)
 	// WIRED DASHBOARD
 
 	dashboardRepo := repository.NewDashboardRepository(pool)

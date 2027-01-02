@@ -47,4 +47,10 @@ func Setup(
 
 	// UPDATE ORDER ITEM
 	v1.PATCH("/orders/:id/items", middleware.AuthRequired(jwtSecret, "admin","waiter",), orderHandler.UpdateOrderItems)
+	waiterCalls := v1.Group("/waiter-calls")
+	waiterCalls.Use(middleware.AuthRequired(jwtSecret,"admin", "waiter"))
+	{
+		waiterCalls.GET("",orderHandler.ListWaiterCalls)
+		waiterCalls.POST("/:id/accept",orderHandler.AcceptaiterCall)
+	}
 }
